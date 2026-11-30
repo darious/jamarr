@@ -80,7 +80,7 @@ android {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
@@ -100,7 +100,7 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.mediarouter:mediarouter:1.8.1")
+    implementation("androidx.mediarouter:mediarouter:1.9.0")
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
     implementation("com.google.android.gms:play-services-cast:23.0.0")
@@ -110,13 +110,13 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
-    implementation("org.jupnp:org.jupnp:3.0.5") {
+    implementation("org.jupnp:org.jupnp:3.0.6") {
         exclude(group = "org.osgi")
     }
-    implementation("org.jupnp:org.jupnp.support:3.0.5") {
+    implementation("org.jupnp:org.jupnp.support:3.0.6") {
         exclude(group = "org.osgi")
     }
-    implementation("org.jupnp:org.jupnp.android:3.0.5") {
+    implementation("org.jupnp:org.jupnp.android:3.0.6") {
         exclude(group = "org.osgi")
     }
     implementation("org.eclipse.jetty:jetty-server:9.4.53.v20231009")
