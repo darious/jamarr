@@ -2532,7 +2532,10 @@ removed the transport stops.</p>
 stored queue text changes (membership or order) and never on progress, index
 or volume writes, which go through status-only updates. The history <code>logged</code>
 flag is written to its one entry conditionally (<code>mark_entry_logged</code>), so a
-status callback never puts back a whole queue it read earlier. Every
+status callback never puts back a whole queue it read earlier. A logged entry
+whose position is back under the play threshold (picked again, previous,
+repeat, a seek to the start) is being played again: its flag is cleared the
+same way (<code>clear_logged_if_replayed</code>) and the new play logs. Every
 mutation and <code>GET /api/player/state</code> return <code>queue_revision</code>.</p>
 <table>
 <thead>
