@@ -196,8 +196,9 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   an optional `expected_revision` and answer 409 `queue_conflict` with the
   live state; `update_renderer_state_db(..., expected_revision)` is the one
   conditional write. Never write the queue column from a status/progress
-  path; flag history with `mark_entry_logged`. Docs: renderers.md "Queue
-  identity and revisions", ADR-0012.
+  path; flag history with `mark_entry_logged`; a logged entry back under the
+  play threshold is a replay and is reopened (`clear_logged_if_replayed`).
+  Docs: renderers.md "Queue identity and revisions", ADR-0012.
 - Android local playback: terminal errors go through `PlaybackErrorPolicy`
   (bounded retry/skip/give-up, diagnostics in `PlaybackTelemetry`, tokens
   redacted); per-network streaming caps in `StreamingQualityPolicy` (new queue

@@ -1,11 +1,13 @@
 import time
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import asyncpg
 
 from app.history_events import refresh_history
 from app.listenbrainz_submissions import kick_submissions
+from app.services.player.state import clear_entry_logged, entry_id_of
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,36 @@ def should_log_history(
         _history_tracker[key] = {"track_id": track_id, "logged_at": time.time()}
         return True
     return False
+
+
+def is_replay(track: Any, position: float | None) -> bool:
+    """Whether a queue entry already logged is being played again.
+
+    ``logged`` is set once a play passes the threshold, so a logged entry back
+    under it was restarted: picked again from the queue, previous, repeat, or
+    a seek back to the start. A renderer that briefly reports 0 mid-play
+    re-logs the same start time, which ``log_history``'s duplicate guard drops.
+    """
+    if not isinstance(track, dict) or not track.get("logged"):
+        return False
+    return (position or 0) < play_threshold_seconds(track.get("duration_seconds") or 0)
+
+
+async def clear_logged_if_replayed(
+    db: asyncpg.Connection, udn: str, track: Any, position: float | None
+) -> bool:
+    """Reopen a replayed queue entry for logging; True when it was reopened.
+
+    Without this, an entry stays ``logged`` for as long as it sits in the
+    queue, and jumping back to it never reaches history.
+    """
+    if not is_replay(track, position):
+        return False
+    track["logged"] = False
+    entry_id = entry_id_of(track)
+    if entry_id:
+        await clear_entry_logged(db, udn, entry_id)
+    return True
 
 
 # A duplicate report of the same play lands within this many seconds of the

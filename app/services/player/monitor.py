@@ -25,7 +25,11 @@ from app.services.player.state import (
 )
 from app.services.player.queue import play_next_track_internal
 from app.services.playback_plan import apply_plan_to_metadata, constraints_for_upnp
-from app.services.player.history import log_history, reset_history_tracker
+from app.services.player.history import (
+    clear_logged_if_replayed,
+    log_history,
+    reset_history_tracker,
+)
 from app.services.audio_streaming import build_stream_url
 from app.services.renderer.token_policy import staged_stream_token_ttl_seconds
 from app.services.upnp.staging import StagedTrack, same_media_uri, staging
@@ -879,7 +883,10 @@ async def _monitor_loop(udn: str, upnp):
                     queue = state.get("queue") or []
                     if 0 <= state["current_index"] < len(queue):
                         track = queue[state["current_index"]]
-                        
+
+                        # A logged entry played again logs again.
+                        await clear_logged_if_replayed(db, udn, track, rel_time)
+
                         # Only check if not already logged
                         if not track.get("logged", False):
                             track_id = track.get("id")

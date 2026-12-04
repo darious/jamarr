@@ -51,3 +51,16 @@ async def test_replay_of_same_track_is_a_new_play(db, test_user):
     await log_history(db, track_id, "10.0.0.2", "client-1", test_user["id"], position_seconds=30)
     assert await db.fetchval("SELECT COUNT(*) FROM playback_history WHERE track_id = $1", track_id) == 2
 
+
+
+def test_is_replay_only_for_a_logged_entry_back_under_the_threshold():
+    from app.services.player.history import is_replay
+
+    logged = {"id": 1, "duration_seconds": 200, "logged": True}
+    assert is_replay(logged, 3)
+    assert is_replay(logged, None)
+    assert not is_replay(logged, 30)  # threshold is min(30, 20 %)
+    assert not is_replay(logged, 150)  # the same play, still going
+    assert not is_replay({**logged, "logged": False}, 3)
+    assert is_replay({"id": 1, "duration_seconds": 60, "logged": True}, 11)  # 20 % = 12
+    assert not is_replay(None, 0)
