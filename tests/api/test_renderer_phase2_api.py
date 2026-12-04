@@ -219,6 +219,37 @@ async def test_phase2_cast_progress_logs_history_and_scrobbles(
     assert monitor_starts == []
 
 
+@pytest.mark.asyncio
+async def test_phase2_cast_replay_of_a_logged_entry_logs_again(
+    auth_client: AsyncClient,
+    db,
+    phase2_cast_track,
+    selected_cast_renderer,
+    fake_cast_backend,
+):
+    _, cast, _ = fake_cast_backend
+    headers = {"X-Jamarr-Client-Id": "phase2-client"}
+    status = cast.media_controller.status
+    await auth_client.post("/api/player/play", json={"track_id": 901}, headers=headers)
+
+    async def report(position):
+        status.adjusted_current_time = position
+        status.current_time = position
+        with patch("app.services.player.history.kick_submissions", new_callable=MagicMock):
+            resp = await auth_client.get("/api/player/state", headers=headers)
+            await asyncio.sleep(0.1)
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    assert (await report(35))["queue"][0]["logged"] is True
+    await db.execute("UPDATE playback_history SET timestamp = timestamp - INTERVAL '1 day'")
+    # Restarted (repeat, previous, picked again): back under the threshold.
+    assert (await report(3))["queue"][0]["logged"] is False
+    assert (await report(40))["queue"][0]["logged"] is True
+    rows = await db.fetch("SELECT track_id FROM playback_history WHERE track_id = 901")
+    assert len(rows) == 2
+
+
 # --- Truthful Cast loading and completion (issue #316) ---------------------
 
 HEADERS = {"X-Jamarr-Client-Id": "phase2-client"}

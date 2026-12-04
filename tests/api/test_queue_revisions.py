@@ -174,6 +174,42 @@ async def test_history_flag_rides_with_the_entry_through_a_reorder(auth_client, 
     assert [r["track_id"] for r in rows] == [10]
 
 
+@pytest.mark.asyncio
+async def test_jumping_back_to_a_played_entry_logs_it_again(auth_client, tracks):
+    """A queue entry stayed ``logged`` for good, so picking it again in the
+    same queue (the next morning, say) never reached history."""
+    await auth_client.post("/api/player/queue", json={"queue": [A, B], "start_index": 0}, headers=H)
+    await auth_client.post("/api/player/progress", json={"position_seconds": 60, "is_playing": True}, headers=H)
+    await auth_client.post("/api/player/index", json={"index": 1}, headers=H)
+    await auth_client.post("/api/player/progress", json={"position_seconds": 60, "is_playing": True}, headers=H)
+    async with db_conn() as conn:
+        # The first play of A was a while ago (the duplicate guard keys on start time).
+        await conn.execute("UPDATE playback_history SET timestamp = timestamp - INTERVAL '1 day'")
+
+    await auth_client.post("/api/player/index", json={"index": 0}, headers=H)
+    await auth_client.post("/api/player/progress", json={"position_seconds": 2, "is_playing": True}, headers=H)
+    state = await state_of(auth_client)
+    assert [t.get("logged") for t in state["queue"]] == [False, True]
+
+    await auth_client.post("/api/player/progress", json={"position_seconds": 35, "is_playing": True}, headers=H)
+    state = await state_of(auth_client)
+    assert [t.get("logged") for t in state["queue"]] == [True, True]
+    async with db_conn() as conn:
+        rows = await conn.fetch("SELECT track_id FROM playback_history ORDER BY timestamp")
+    assert [r["track_id"] for r in rows] == [10, 11, 10]
+
+
+@pytest.mark.asyncio
+async def test_a_logged_play_running_on_is_not_logged_twice(auth_client, tracks):
+    await auth_client.post("/api/player/queue", json={"queue": [A], "start_index": 0}, headers=H)
+    for position in (35, 90, 150):
+        await auth_client.post("/api/player/progress", json={"position_seconds": position, "is_playing": True}, headers=H)
+    state = await state_of(auth_client)
+    assert state["queue"][0]["logged"] is True
+    async with db_conn() as conn:
+        assert await conn.fetchval("SELECT COUNT(*) FROM playback_history") == 1
+
+
 # ---- #332 revisions ------------------------------------------------------
 
 

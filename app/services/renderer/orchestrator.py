@@ -26,6 +26,7 @@ from app.services.player.globals import (
     start_retries,
 )
 from app.services.player.history import (
+    clear_logged_if_replayed,
     log_history,
     reset_history_tracker,
     should_log_history,
@@ -695,6 +696,10 @@ class RendererOrchestrator:
         if current_index is None or current_index < 0 or current_index >= len(queue):
             return
         track = queue[current_index]
+        position = state.get("position_seconds") or 0
+        if await clear_logged_if_replayed(db, state_key, track, position):
+            # The tracker would still hold this track from the first play.
+            reset_history_tracker(state_key)
         if not isinstance(track, dict) or track.get("logged"):
             return
         track_id = track.get("id")

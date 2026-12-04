@@ -284,9 +284,23 @@ async def update_renderer_status_db(
 async def mark_entry_logged(
     db: asyncpg.Connection, udn: str, entry_id: str, attempts: int = 3
 ) -> bool:
-    """Set ``logged`` on one queue entry without disturbing anything else.
+    """Set ``logged`` on one queue entry without disturbing anything else."""
+    return await _set_entry_logged(db, udn, entry_id, True, attempts)
 
-    Re-reads the stored queue, flips the flag on the entry with ``entry_id``
+
+async def clear_entry_logged(
+    db: asyncpg.Connection, udn: str, entry_id: str, attempts: int = 3
+) -> bool:
+    """Clear ``logged`` on one queue entry: it is being played again."""
+    return await _set_entry_logged(db, udn, entry_id, False, attempts)
+
+
+async def _set_entry_logged(
+    db: asyncpg.Connection, udn: str, entry_id: str, logged: bool, attempts: int
+) -> bool:
+    """Set one queue entry's ``logged`` flag to ``logged``.
+
+    Re-reads the stored queue, sets the flag on the entry with ``entry_id``
     and writes the queue back only if it is still the text that was read, so
     a queue edit that landed in between is never overwritten (it is retried
     on the fresh queue instead). The revision does not move: the queue's
@@ -304,9 +318,9 @@ async def mark_entry_logged(
         pos = find_entry(queue, entry_id)
         if pos < 0:
             return False
-        if queue[pos].get("logged"):
+        if bool(queue[pos].get("logged")) == logged:
             return True
-        queue[pos]["logged"] = True
+        queue[pos]["logged"] = logged
         result = await db.execute(
             """
             UPDATE renderer_state SET queue = $2, updated_at = NOW()
@@ -318,7 +332,9 @@ async def mark_entry_logged(
         )
         if result.rsplit(" ", 1)[-1] == "1":
             return True
-    logger.warning("Could not mark %s logged on %s: queue kept changing", entry_id, udn)
+    logger.warning(
+        "Could not set logged=%s on %s on %s: queue kept changing", logged, entry_id, udn
+    )
     return False
 
 

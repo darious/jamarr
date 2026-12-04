@@ -54,6 +54,7 @@ from app.services.player.state import (
     update_renderer_status_db,
 )
 from app.services.player.history import (
+    clear_logged_if_replayed,
     log_history,
     reset_history_tracker,
 )
@@ -589,6 +590,11 @@ async def update_progress(
             queue = state.get("queue") or []
             if 0 <= state["current_index"] < len(queue):
                 track = queue[state["current_index"]]
+
+                # A logged entry played again logs again.
+                await clear_logged_if_replayed(
+                    db, udn, track, update.position_seconds
+                )
 
                 # Only log if not already logged
                 if not track.get("logged", False):
