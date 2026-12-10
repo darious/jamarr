@@ -168,6 +168,9 @@ class StageResult:
     """
     
     stage_name: str
+    # Shadowed by the ``success()`` factory below: the dataclass still takes it
+    # as an init argument, but ty sees only the classmethod (hence the
+    # ``unknown-argument`` ignores in the factories).
     success: bool
     data: Optional[Dict[str, Any]] = None
     metrics: Dict[str, int] = field(default_factory=dict)
@@ -180,7 +183,7 @@ class StageResult:
         """Create a skipped result."""
         return cls(
             stage_name=stage_name,
-            success=False,
+            success=False,  # ty: ignore[unknown-argument]
             skipped=True,
             skip_reason=reason,
             metrics={}
@@ -197,7 +200,7 @@ class StageResult:
         """
         return cls(
             stage_name=stage_name,
-            success=False,
+            success=False,  # ty: ignore[unknown-argument]
             metrics=metrics or {}
         )
     
@@ -206,7 +209,7 @@ class StageResult:
         """Create an error result."""
         return cls(
             stage_name=stage_name,
-            success=False,
+            success=False,  # ty: ignore[unknown-argument]
             error=error_msg,
             metrics={}
         )
@@ -216,7 +219,7 @@ class StageResult:
         """Create a success result."""
         return cls(
             stage_name=stage_name,
-            success=True,
+            success=True,  # ty: ignore[unknown-argument]
             data=data,
             metrics=metrics or {}
         )

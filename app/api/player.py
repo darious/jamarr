@@ -4,7 +4,7 @@ import asyncio
 import mimetypes
 import logging
 import time
-from typing import Optional
+from typing import Any, Optional
 import asyncpg
 from app.audio_normalization import (
     TARGET_LOUDNESS_LUFS,
@@ -932,7 +932,7 @@ if not is_production():
     async def debug_info():
         upnp_backend = renderer_orchestrator.registry.backends.get("upnp")
         upnp_manager = getattr(upnp_backend, "manager", None)
-        monitors_status = {}
+        monitors_status: dict[str, dict[str, Any]] = {}
         for udn, task in playback_monitors.items():
             monitors_status[udn] = {
                 "done": task.done(),

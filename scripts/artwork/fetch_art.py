@@ -21,12 +21,12 @@ ROOT_DIR = SCRIPT_DIR.parent
 sys.path.append(str(SCRIPT_DIR))
 sys.path.append(str(ROOT_DIR))
 try:
-    from album_art import convert_to_rgb, resize_if_needed, save_jpeg_atomic  # type: ignore
+    from album_art import convert_to_rgb, resize_if_needed, save_jpeg_atomic
 except Exception as exc:  # pragma: no cover - import guard
     raise SystemExit(f"Failed to import album_art helpers: {exc}")
 
 try:
-    from app.config import get_musicbrainz_root_url  # type: ignore
+    from app.config import get_musicbrainz_root_url
 except Exception:
     get_musicbrainz_root_url = None
 

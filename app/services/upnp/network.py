@@ -56,7 +56,9 @@ def interface_name(ip: str) -> str | None:
     return None
 
 
-def scan_network(ip: str, prefix: int | None = None) -> tuple[ipaddress.IPv4Network, bool]:
+def scan_network(
+    ip: str, prefix: int | None = None
+) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, bool]:
     """The network to sweep for ``ip``: the real interface subnet, clipped.
 
     Returns ``(network, clipped)``. Falls back to /24 when the interface

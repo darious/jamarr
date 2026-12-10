@@ -108,8 +108,9 @@ def render_ascii(
     else:
         new_h = target_h
         new_w = max(1, int(round(target_h * source_ratio_in_half_block_grid)))
-    img = img.resize((new_w, new_h), Image.LANCZOS)
+    img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
     px = img.load()
+    assert px is not None  # None only for images without pixel data
     actual_rows = new_h // 2
     text = Text(no_wrap=True, overflow="crop")
     for y in range(actual_rows):
@@ -117,8 +118,9 @@ def render_ascii(
             top = px[x, y * 2]
             bot = px[x, y * 2 + 1]
             style = Style(
-                color=Color.from_rgb(*top),
-                bgcolor=Color.from_rgb(*bot),
+                # RGB image, so each pixel is an (r, g, b) tuple, never a float.
+                color=Color.from_rgb(*top),  # ty: ignore[not-iterable]
+                bgcolor=Color.from_rgb(*bot),  # ty: ignore[not-iterable]
             )
             text.append("▀", style=style)
         if y < actual_rows - 1:

@@ -52,7 +52,7 @@ class TreeKeepingUpnpFactory(UpnpFactory):
             self._on_pre_receive_device_spec,
             self._on_post_receive_device_spec,
         )
-        device.jamarr_embedded = list(embedded_devices)
+        device.jamarr_embedded = list(embedded_devices)  # ty: ignore[missing-attribute]  # our own marker on the library's object
         return device
 
 

@@ -73,7 +73,7 @@ class WikipediaBioStage(EnrichmentStage):
             }
         )
     
-    def _get_wikipedia_url(self, context: EnrichmentContext) -> str:
+    def _get_wikipedia_url(self, context: EnrichmentContext) -> str | None:
         """Get Wikipedia URL from various sources."""
         # Check artist state
         wiki_url = context.artist.get_link("wikipedia")

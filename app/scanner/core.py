@@ -5,6 +5,7 @@ import difflib
 import re
 import shlex
 import httpx
+from typing import Any
 from datetime import datetime, timezone
 
 try:
@@ -164,7 +165,7 @@ async def match_track_to_library(db, artist_mbid, track_name, album_name=None, e
 class Scanner:
     def __init__(self):
         self._stop_event = asyncio.Event()
-        self.stats = {
+        self.stats: dict[str, Any] = {
             "scanned": 0, "added": 0, "updated": 0, "errors": 0, 
             "total_estimate": 0, "current_status": "Idle", "skipped": 0
         }
@@ -179,7 +180,7 @@ class Scanner:
         self._deleted_track_ids = set()
         self._deleted_artist_mbids = set()
 
-    def _compute_quick_hash(self, path: str, mtime: float, size: int) -> bytes:
+    def _compute_quick_hash(self, path: str, mtime: float, size: int) -> bytes | None:
         """
         Compute BLAKE3-256 Quick Hash logic.
         Hash(first 16KB + last 16KB + size + mtime)

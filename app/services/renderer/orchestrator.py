@@ -1001,7 +1001,9 @@ class RendererOrchestrator:
             backend = self.registry.get_backend(status.renderer_id)
         except ValueError:
             return
-        if not hasattr(backend, "stage_next") or not backend.queue_mode_enabled(status.renderer_id):
+        # Receiver-queue staging is duck-typed on the Cast backend (``stage_next``
+        # and friends are not part of a Protocol), so ty cannot see these methods.
+        if not hasattr(backend, "stage_next") or not backend.queue_mode_enabled(status.renderer_id):  # ty: ignore[missing-attribute]
             return
         if not status.advanced_by_renderer and (status.position_seconds or 0) < self.STAGE_NEXT_AFTER_S:
             return
@@ -1009,13 +1011,13 @@ class RendererOrchestrator:
         idx = state.get("current_index")
         if not isinstance(idx, int) or not (0 <= idx < len(queue)):
             return
-        if backend.current_load_track_id(status.renderer_id) != queue[idx].get("id"):
+        if backend.current_load_track_id(status.renderer_id) != queue[idx].get("id"):  # ty: ignore[missing-attribute]
             return
         next_idx = idx + 1
         if next_idx >= len(queue):
             # Nothing to queue. An item still staged from before a queue edit
             # must come off the receiver, or it would play it by itself.
-            if backend.staged_track_id(status.renderer_id) is None or not hasattr(
+            if backend.staged_track_id(status.renderer_id) is None or not hasattr(  # ty: ignore[missing-attribute]
                 backend, "unstage_next"
             ):
                 return
@@ -1026,7 +1028,7 @@ class RendererOrchestrator:
             self._spawn(self._unstage_next_background(backend, status.renderer_id, state_key))
             return
         next_track = queue[next_idx]
-        if backend.staged_track_id(status.renderer_id) == next_track.get("id"):
+        if backend.staged_track_id(status.renderer_id) == next_track.get("id"):  # ty: ignore[missing-attribute]
             return
         failed = self._stage_failures.get(state_key)
         if failed and failed[0] == next_track.get("id") and time.time() - failed[1] < self.STAGE_NEXT_RETRY_S:

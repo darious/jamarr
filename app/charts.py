@@ -3,7 +3,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass
-from typing import Iterable, List, Optional, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 
 import httpx
 from bs4 import BeautifulSoup
@@ -321,7 +321,7 @@ async def enrich_entries(entries: List[ChartEntry]):
                                 if primary_type == "single":
                                     continue
                                 score = _score_candidate(entry, candidate)
-                                hit = {
+                                hit: dict[str, Any] = {
                                     "score": score,
                                     "id": candidate.get("id", ""),
                                     "rg_id": rg.get("id", ""),
@@ -374,7 +374,7 @@ async def enrich_entries(entries: List[ChartEntry]):
                                     if ptype == "single":
                                         continue
                                     score = _score_rg_candidate(entry, rg)
-                                    hit = {"score": score, "rg_id": rg.get("id", "")}
+                                    hit: dict[str, Any] = {"score": score, "rg_id": rg.get("id", "")}
                                     if ptype == "album" or not ptype:
                                         if best_album is None or score > best_album["score"]:
                                             best_album = hit

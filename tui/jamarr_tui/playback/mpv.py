@@ -9,6 +9,7 @@ import os
 import tempfile
 import uuid
 from dataclasses import dataclass
+from collections.abc import Callable
 from typing import Any
 
 log = logging.getLogger("jamarr_tui.mpv")
@@ -41,7 +42,7 @@ class MpvController:
         self._pending: dict[int, asyncio.Future[Any]] = {}
         self._reader_task: asyncio.Task[None] | None = None
         self._state = PlaybackState()
-        self._on_end: callable | None = None
+        self._on_end: Callable[..., Any] | None = None
         self._stderr_log_path = os.path.join(
             tempfile.gettempdir(), f"jamarr-tui-{uuid.uuid4().hex[:8]}.mpv.log"
         )

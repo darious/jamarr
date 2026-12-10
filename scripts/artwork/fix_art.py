@@ -33,7 +33,7 @@ def fix_large_art(file_path, max_size, apply_changes=False):
             return False, f"{width}x{height} -> {new_width}x{new_height}", True
 
         resized = img.copy()
-        resized.thumbnail((max_size, max_size), Image.LANCZOS)
+        resized.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
 
         buf = io.BytesIO()
         try:

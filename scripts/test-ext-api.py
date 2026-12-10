@@ -18,7 +18,7 @@ from rich.table import Table
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.config import (  # type: ignore # noqa: E402
+from app.config import (  # noqa: E402
     get_fanarttv_api_key,
     get_musicbrainz_root_url,
     get_pearlarr_url,
@@ -282,7 +282,7 @@ def check_tidal(client: httpx.Client) -> Tuple[bool, str]:
 
 def run_check(
     name: str, func: Callable[[httpx.Client], Tuple[bool, str]], client: httpx.Client
-) -> bool:
+) -> Tuple[bool, str]:
     try:
         return func(client)
     except Exception as exc:  # noqa: BLE001
