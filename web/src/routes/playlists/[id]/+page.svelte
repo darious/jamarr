@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from "$lib/stores/page";
+    import { page } from "$app/state";
     import { onMount } from "svelte";
     import {
         getPlaylist,
@@ -41,7 +41,7 @@
     let showPlaylistModal = $state(false);
     let selectedTrackIds: number[] = $state([]);
 
-    let id = $derived($page.params.id);
+    let id = $derived(page.params.id);
 
     async function load() {
         loading = true;
