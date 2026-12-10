@@ -92,11 +92,9 @@ The web player also avoids showing `Infinity` for normalized streams by using th
 ## What changed
 
 Jamarr now has a local audio-analysis pipeline backed by `track_audio_analysis`.
-It is driven from the scanner CLI:
-
-```bash
-docker exec -it jamarr uv run python -m app.scanner.cli audio-analysis --phase all --batch-size 25 --concurrency 4
-```
+It runs as the **Audio Analysis (All Phases)** scheduler job (Settings → Scheduler;
+tuning in `config.yaml` `audio_analysis:`). The scanner CLI that used to drive it
+was removed in December 2026.
 
 Supported phases:
 
@@ -185,17 +183,8 @@ Do not auto-trim or auto-skip yet. First expose warnings/data.
 
 ## Useful commands
 
-Run analysis:
-
-```bash
-docker exec -it jamarr uv run python -m app.scanner.cli audio-analysis --phase all --batch-size 25 --concurrency 4
-```
-
-Run a test batch:
-
-```bash
-docker exec -it jamarr uv run python -m app.scanner.cli audio-analysis --phase all --limit 100 --batch-size 25 --concurrency 4
-```
+Run analysis: Settings → Scheduler → **Audio Analysis (All Phases)** → run now
+(or `POST /api/scheduler/tasks/{task_id}/run`).
 
 Check coverage:
 

@@ -14,7 +14,9 @@ disk.
 
 ## Decision
 
-Split scanning into two CLI phases (`app/scanner/cli.py`):
+Split scanning into two phases (originally CLI subcommands in
+`app/scanner/cli.py`; the CLI was removed in December 2026 and the phases run
+from **Settings → Library** / `POST /api/library/scan` and the scheduler):
 
 1. **`scan`** — walk the filesystem, extract tags (mutagen), detect changes via
    `mtime`, and populate tracks/artists/albums + MusicBrainz IDs. Fast and

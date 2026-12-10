@@ -23,7 +23,8 @@ app/                 backend (Python)
                      history, favorites, charts, recommendation, scan,
                      scheduler, listenbrainz, media_quality, deps (DI)
   models/            data models
-  scanner/           library scan + metadata pipeline; CLI: app.scanner.cli
+  scanner/           library scan + metadata pipeline (run via /api/library/scan
+                     + scheduler; no CLI)
     pipeline/ services/
   services/          domain services
     player/ renderer/ upnp/
@@ -65,8 +66,7 @@ Everything runs through `uv` (backend/tui) or Docker Compose. Do not `pip instal
 | Type check (Python) | `./lint.sh ty` (= `uv run --all-packages ty check`; tui/ needs its deps) |
 | Dev (hot reload, all services) | `./dev.sh` |
 | Install/upgrade a server (image-only, no checkout) | `docker compose pull && docker compose up -d` in a dir holding `docker-compose.yml`, `.env`, `config.yaml`; `./deploy.sh` = same with a DB dump first |
-| Scan library | `docker compose run --rm jamarr uv run python -m app.scanner.cli scan` |
-| Enrich metadata | `... app.scanner.cli metadata` |
+| Scan library / enrich metadata | Web UI Settings → Library (`POST /api/library/scan`); no CLI |
 | Matcher before/after (snapshot → scratch DB → re-match → diff) | `uv run python scripts/match_eval/match_eval.py snapshot\|up\|load\|run\|subset\|rescore\|diff\|down` — see `scripts/match_eval/README.md` |
 | Rematch the Last.fm archive | `... app.lastfm_archive --user NAME [--all]` |
 | Reload Last.fm history into ListenBrainz | `... app.listenbrainz_import --user NAME --cutover ISO [--dry-run --report DIR] [--after UTS]` — runbook in `docs/guides/listenbrainz.md` |
@@ -320,7 +320,7 @@ merge to main). Source under `docs/`:
 
 - `docs/architecture/` — `overview.md`, `auth.md`, `renderers.md`,
   `scanner-pipeline.md`, `artwork.md`, `decisions/` (ADRs)
-- `docs/reference/` — `scanner-cli.md`, `env-vars.md`; **`api.md` and `schema/`
+- `docs/reference/` — `env-vars.md`; **`api.md` and `schema/`
   are GENERATED** (FastAPI OpenAPI + tbls) — do not hand-edit. To change API
   docs, edit route metadata in `app/`; for schema, edit `app/db.py`/`migrations/`.
 - `docs/getting-started/`, `docs/clients/`, `docs/guides/`, `docs/roadmap.md`

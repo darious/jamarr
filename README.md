@@ -79,18 +79,14 @@ Database migrations run when the app starts. The container uses
 Want a database dump before each upgrade? `deploy.sh` (also attached to each
 release) does prune → pull → dump → migrate → restart in that directory.
 
-### 4. Scan your library
-
-```bash
-docker compose run --rm jamarr uv run python -m app.scanner.cli scan
-docker compose run --rm jamarr uv run python -m app.scanner.cli metadata
-```
-
-See [Scanner CLI](docs/scanner.md) for full command reference.
-
-### 5. Open the UI
+### 4. Open the UI
 
 `http://your-server-ip:8111`
+
+### 5. Scan your library
+
+In the web UI, as an admin: **Settings → Library**, tick **Scan All (Full
+Refresh)**, press **Start**. See [Scanning a Library](docs/guides/scanning.md).
 
 ## Documentation
 

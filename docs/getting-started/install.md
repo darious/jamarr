@@ -47,19 +47,15 @@ Database migrations apply when the app starts, so this is also the upgrade
 command. To pin a version instead of `latest`, change the image tag in
 `docker-compose.yml` (for example `ghcr.io/darious/jamarr:1.14.0`).
 
-## 4. Scan your library
-
-```bash
-docker compose run --rm jamarr uv run python -m app.scanner.cli scan
-docker compose run --rm jamarr uv run python -m app.scanner.cli metadata
-```
-
-Full command reference: [Scanner CLI](../reference/scanner-cli.md) ·
-walkthrough: [Scanning a Library](../guides/scanning.md).
-
-## 5. Open the UI
+## 4. Open the UI
 
 `http://your-server-ip:8111`
+
+## 5. Scan your library
+
+Sign in as an admin, and on **Settings → Library** tick
+**Scan All (Full Refresh)** and press **Start**. Walkthrough:
+[Scanning a Library](../guides/scanning.md).
 
 ## Upgrading
 
