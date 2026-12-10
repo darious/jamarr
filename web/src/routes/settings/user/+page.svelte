@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { onMount, onDestroy } from "svelte";
+  import { onMount, onDestroy, untrack } from "svelte";
   import { fade, scale } from "svelte/transition";
   import {
     changePassword,
@@ -28,48 +28,46 @@
     setUser,
   } from "$lib/stores/user";
 
-  let user = null;
+  let user = $state(null);
   let authReady = false;
   let unsubUser: (() => void) | undefined;
   let unsubAuth: (() => void) | undefined;
 
-  // Subscribe to themeAccent to ensure UI stays in sync
-  let selectedAccent: AccentColor;
-  let selectedMode: ThemeMode;
-
-  $: selectedAccent = $themeAccent;
-  $: selectedMode = $themeMode;
+  // Subscribe to themeAccent to ensure UI stays in sync. The pickers
+  // override these optimistically until the store next changes.
+  let selectedAccent: AccentColor = $derived($themeAccent);
+  let selectedMode: ThemeMode = $derived($themeMode);
 
   let saveStatus: "idle" | "success" | "error" = "idle";
 
-  let email = "";
-  let displayName = "";
-  let profileMessage = "";
-  let profileError = "";
-  let updatingProfile = false;
-  let initializedProfile = false;
+  let email = $state("");
+  let displayName = $state("");
+  let profileMessage = $state("");
+  let profileError = $state("");
+  let updatingProfile = $state(false);
+  let initializedProfile = $state(false);
 
-  let currentPassword = "";
-  let newPassword = "";
-  let confirmPassword = "";
-  let passwordMessage = "";
-  let passwordError = "";
-  let updatingPassword = false;
+  let currentPassword = $state("");
+  let newPassword = $state("");
+  let confirmPassword = $state("");
+  let passwordMessage = $state("");
+  let passwordError = $state("");
+  let updatingPassword = $state(false);
 
   // ListenBrainz state
-  let listenbrainzStatus: ListenbrainzStatus | null = null;
-  let listenbrainzToken = "";
-  let listenbrainzMessage = "";
-  let listenbrainzError = "";
-  let updatingListenbrainz = false;
+  let listenbrainzStatus: ListenbrainzStatus | null = $state(null);
+  let listenbrainzToken = $state("");
+  let listenbrainzMessage = $state("");
+  let listenbrainzError = $state("");
+  let updatingListenbrainz = $state(false);
 
   // Accent color state
   // selectedAccent uses reactive store above
-  let accentMessage = "";
-  let accentError = "";
-  let updatingAccent = false;
+  let accentMessage = $state("");
+  let accentError = $state("");
+  let updatingAccent = $state(false);
 
-  let updatingMode = false;
+  let updatingMode = $state(false);
 
   async function saveThemeMode(mode: ThemeMode) {
     if (!user) return;
@@ -113,12 +111,6 @@
     if (unsubAuth) unsubAuth();
   });
 
-  $: if (user && !initializedProfile) {
-    email = user.email || "";
-    displayName = user.display_name || "";
-    initializedProfile = true;
-    loadListenbrainzStatus();
-  }
 
   async function saveProfile() {
     if (!user) return;
@@ -267,6 +259,16 @@
     }
   }
 
+  // Seed the profile form once the user is known (and again after a save
+  // clears initializedProfile).
+  $effect.pre(() => {
+    if (user && !initializedProfile) {
+      email = user.email || "";
+      displayName = user.display_name || "";
+      initializedProfile = true;
+      untrack(loadListenbrainzStatus);
+    }
+  });
 </script>
 
 <div class="min-h-screen">
@@ -313,7 +315,7 @@
             'dark'
               ? 'border-accent bg-accent/10'
               : 'border-default bg-surface hover:border-subtle'}"
-            on:click={() => saveThemeMode("dark")}
+            onclick={() => saveThemeMode("dark")}
             disabled={updatingMode}
           >
             <div
@@ -358,7 +360,7 @@
             'light'
               ? 'border-accent bg-accent/10'
               : 'border-default bg-surface hover:border-subtle'}"
-            on:click={() => saveThemeMode("light")}
+            onclick={() => saveThemeMode("light")}
             disabled={updatingMode}
           >
             <div
@@ -413,7 +415,7 @@
               name
                 ? 'border-accent bg-accent/10'
                 : 'border-default bg-surface hover:border-subtle'}"
-              on:click={() => saveAccentColor(name)}
+              onclick={() => saveAccentColor(name)}
               disabled={updatingAccent}
             >
               <div
@@ -468,7 +470,7 @@
           </div>
         {/if}
 
-        <form class="space-y-4" on:submit|preventDefault={saveProfile}>
+        <form class="space-y-4" onsubmit={(e) => { e.preventDefault(); saveProfile(); }}>
           <div class="space-y-2">
             <label class="block text-sm text-muted" for="username"
               >Username</label
@@ -535,7 +537,7 @@
           </div>
         {/if}
 
-        <form class="space-y-4" on:submit|preventDefault={savePassword}>
+        <form class="space-y-4" onsubmit={(e) => { e.preventDefault(); savePassword(); }}>
           <div class="space-y-2">
             <label class="block text-sm text-muted" for="current_password"
               >Current password</label
@@ -689,7 +691,7 @@
                 class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {listenbrainzStatus.enabled
                   ? 'bg-accent'
                   : 'bg-surface-elevated'}"
-                on:click={toggleListenbrainzSubmission}
+                onclick={toggleListenbrainzSubmission}
                 disabled={updatingListenbrainz}
               >
                 <span
@@ -703,7 +705,7 @@
             {#if listenbrainzStatus.auth_error}
               <form
                 class="space-y-2"
-                on:submit|preventDefault={connectListenbrainzAccount}
+                onsubmit={(e) => { e.preventDefault(); connectListenbrainzAccount(); }}
               >
                 <label class="block text-sm text-muted" for="lb_token_replace"
                   >New user token</label
@@ -737,7 +739,7 @@
         {:else}
           <form
             class="space-y-3"
-            on:submit|preventDefault={connectListenbrainzAccount}
+            onsubmit={(e) => { e.preventDefault(); connectListenbrainzAccount(); }}
           >
             <p class="text-sm text-muted">
               Copy your user token from

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy, afterUpdate } from "svelte";
+    import { onMount, onDestroy } from "svelte";
     import {
         fetchWithAuth,
         triggerFilesystemScan,
@@ -51,9 +51,9 @@
         >;
     }
 
-    let status = "Idle";
-    let isRunning = false;
-    let stats: ScanStats = {
+    let status = $state("Idle");
+    let isRunning = $state(false);
+    let stats: ScanStats = $state({
         scanned: 0,
         total: 0,
         percentage: 0,
@@ -64,33 +64,33 @@
 
         processed_stats: {},
         categories: [],
-    };
-    let logs: { timestamp: number; message: string }[] = [];
-    let logContainer: HTMLElement;
+    });
+    let logs: { timestamp: number; message: string }[] = $state([]);
+    let logContainer: HTMLElement | undefined = $state();
 
-    let forceRescan = false;
-    let scanPath = "";
-    let artistFilter = "";
-    let mbidFilter = "";
-    let missingOnly = false;
-    let runFilesystem = false;
-    let doMetadata = false;
-    let doBio = false;
-    let doArtwork = false;
-    let doSpotifyArtwork = false;
-    let doTopTracks = false;
-    let doSingles = false;
-    let doSimilarArtists = false;
-    let doAlbumMetadata = false;
+    let forceRescan = $state(false);
+    let scanPath = $state("");
+    let artistFilter = $state("");
+    let mbidFilter = $state("");
+    let missingOnly = $state(false);
+    let runFilesystem = $state(false);
+    let doMetadata = $state(false);
+    let doBio = $state(false);
+    let doArtwork = $state(false);
+    let doSpotifyArtwork = $state(false);
+    let doTopTracks = $state(false);
+    let doSingles = $state(false);
+    let doSimilarArtists = $state(false);
+    let doAlbumMetadata = $state(false);
 
     // doLinks removed
-    let doMissingAlbums = false;
-    let scanAll = false;
-    let artistOptions: string[] = [];
-    let artistsLoaded = false;
-    let queueActive = false;
+    let doMissingAlbums = $state(false);
+    let scanAll = $state(false);
+    let artistOptions: string[] = $state([]);
+    let artistsLoaded = $state(false);
+    let queueActive = $state(false);
     let taskQueue: { label: string; start: () => Promise<void> }[] = [];
-    let startTimestamp = 0;
+    let startTimestamp = $state(0);
 
     let eventSource: EventSource | undefined;
 
@@ -177,7 +177,10 @@
 
     let isUserScrolled = false;
 
-    afterUpdate(() => {
+    // Keep the newest log line (at the top) in view unless the user has
+    // scrolled away. Was afterUpdate; the log list is what updates here.
+    $effect(() => {
+        void logs;
         if (logContainer && !isUserScrolled) {
             logContainer.scrollTop = 0;
         }
@@ -884,7 +887,7 @@
                 <div
                     class="h-96 overflow-y-auto p-4 space-y-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent"
                     bind:this={logContainer}
-                    on:scroll={handleScroll}
+                    onscroll={handleScroll}
                 >
                     {#if logs.length === 0}
                         <div class="text-subtle italic">No logs...</div>

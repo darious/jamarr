@@ -19,48 +19,62 @@
   import Tabs from "$lib/components/Tabs.svelte";
   import AddToPlaylistModal from "$components/AddToPlaylistModal.svelte";
   import { downloadTracks } from "$lib/helpers/downloader";
+  import { untrack } from "svelte";
+  import { SvelteSet } from "svelte/reactivity";
 
-  let showPlaylistModal = false;
-  let selectedTrackIds: number[] = [];
+  let showPlaylistModal = $state(false);
+  let selectedTrackIds: number[] = $state([]);
 
   function openPlaylistModal(ids: number | number[]) {
     selectedTrackIds = Array.isArray(ids) ? ids : [ids];
     showPlaylistModal = true;
   }
 
-  export let data: {
-    name: string;
-    canonicalName: string;
-    artist?: Artist;
-    albums: Album[];
-    playlists: Playlist[];
-    similarArtists: {
+  interface Props {
+    data: {
       name: string;
-      mbid?: string | null;
-      art_sha1?: string | null;
-      in_library?: boolean;
-      external_url?: string | null;
-    }[];
-  };
+      canonicalName: string;
+      artist?: Artist;
+      albums: Album[];
+      playlists: Playlist[];
+      similarArtists: {
+        name: string;
+        mbid?: string | null;
+        art_sha1?: string | null;
+        in_library?: boolean;
+        external_url?: string | null;
+      }[];
+    };
+  }
 
-  let artist: Artist | undefined = data.artist;
-  let playlists: Playlist[] = data.playlists || [];
-  let tracks: Track[] = [];
+  let { data }: Props = $props();
+
+  // Initial value only; the $effect.pre below follows client navigation.
+  // svelte-ignore state_referenced_locally
+  let artist: Artist | undefined = $state(data.artist);
+  let tracks: Track[] = $state([]);
   let loadingTracks = true;
-  let refreshing = false;
+  let refreshing = $state(false);
   let refreshingSingles = false;
-  let message = "";
-  let lastKey = "";
-  let accentColor: [number, number, number] | null = null;
+  let message = $state("");
+  let lastKey = $state("");
+  let accentColor: [number, number, number] | null = $state(null);
   let headerRef: HTMLDivElement;
 
   // Missing Albums State
-  let missingAlbums: MissingAlbum[] = [];
+  let missingAlbums: MissingAlbum[] = $state([]);
   let loadingMissingAlbums = false;
-  let scanningMissing = false;
+  let scanningMissing = $state(false);
   // Pearlarr State
-  let downloadingMbids = new Set<string>();
-  let favoritePending = false;
+  const downloadingMbids = new SvelteSet<string>();
+  // Follows the route data (the old `$:` re-assigned it on every change).
+  let playlists: Playlist[] = $derived(data.playlists || []);
+
+  // Local state for tabs
+  let activeTab = $state("album"); // Default, will update via reactive statement
+  let isBioExpanded = $state(false);
+  let showSectionPicker = $state(false);
+  let favoritePending = $state(false);
 
   async function toggleArtistFavorite() {
     if (!artist?.mbid || favoritePending) return;
@@ -83,7 +97,6 @@
   async function downloadAlbum(mbid: string) {
     if (downloadingMbids.has(mbid)) return;
     downloadingMbids.add(mbid);
-    downloadingMbids = downloadingMbids; // Reactivity
 
     try {
       await triggerPearlarrDownload(mbid);
@@ -94,7 +107,6 @@
     } catch (e) {
       console.error(e);
       downloadingMbids.delete(mbid);
-      downloadingMbids = downloadingMbids;
       message = "Failed to queue download";
     }
   }
@@ -133,17 +145,19 @@
     }
   };
 
-  $: if (artist?.mbid) {
-    loadMissingAlbums();
-  }
+  // Reload missing albums whenever the artist is (re)assigned.
+  $effect(() => {
+    if (artist?.mbid) {
+      untrack(loadMissingAlbums);
+    }
+  });
 
   // Update artist when route data changes (client nav)
-  $: if (data.artist && data.artist.mbid !== artist?.mbid) {
-    artist = data.artist;
-  }
-  $: if (data.playlists !== playlists) {
-    playlists = data.playlists || [];
-  }
+  $effect.pre(() => {
+    if (data.artist && data.artist.mbid !== artist?.mbid) {
+      artist = data.artist;
+    }
+  });
 
   const refreshTracks = async () => {
     loadingTracks = true;
@@ -163,48 +177,54 @@
     }
   };
 
-  $: if (browser && data.canonicalName && data.canonicalName !== lastKey) {
-    lastKey = data.canonicalName;
-    const hasAlbums = data.albums.length > 0;
-    activeTab = "album"; // Reset logic will handle correct tab
-    void refreshTracks();
-  }
+  // New artist on client navigation: reset the tab and reload tracks.
+  $effect.pre(() => {
+    if (browser && data.canonicalName && data.canonicalName !== lastKey) {
+      lastKey = data.canonicalName;
+      activeTab = "album"; // Reset logic will handle correct tab
+      untrack(() => void refreshTracks());
+    }
+  });
 
+  // First load (also covers an artist without a canonical name).
+  // svelte-ignore state_referenced_locally
   if (browser && !lastKey) {
     lastKey = data.canonicalName || data.name;
     void refreshTracks();
   }
 
   // Extract accent color
-  $: if (browser && artist) {
-    const bgUrl = artist.background_sha1
-      ? getArtUrl(artist.background_sha1, 600)
-      : artist.art_sha1
-        ? getArtUrl(artist.art_sha1, 300)
-        : null;
+  $effect(() => {
+    if (browser && artist) {
+      const bgUrl = artist.background_sha1
+        ? getArtUrl(artist.background_sha1, 600)
+        : artist.art_sha1
+          ? getArtUrl(artist.art_sha1, 300)
+          : null;
 
-    if (bgUrl) {
-      const img = new Image();
-      img.crossOrigin = "Anonymous";
-      img.src = bgUrl;
-      img.onload = async () => {
-        try {
-          const color = await getColor(img);
-          if (color) {
-            const { r, g, b } = color.rgb();
-            accentColor = [r, g, b];
-          } else {
+      if (bgUrl) {
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.src = bgUrl;
+        img.onload = async () => {
+          try {
+            const color = await getColor(img);
+            if (color) {
+              const { r, g, b } = color.rgb();
+              accentColor = [r, g, b];
+            } else {
+              accentColor = null;
+            }
+          } catch (e) {
+            console.warn("Color extraction failed", e);
             accentColor = null;
           }
-        } catch (e) {
-          console.warn("Color extraction failed", e);
-          accentColor = null;
-        }
-      };
-    } else {
-      accentColor = null;
+        };
+      } else {
+        accentColor = null;
+      }
     }
-  }
+  });
 
   const formatListens = (listens?: number) => {
     if (!listens) return "0 listens";
@@ -235,7 +255,7 @@
     return getArtUrl(sha1, 300);
   };
 
-  $: displayedTopTracks = (() => {
+  let displayedTopTracks = $derived.by(() => {
     const fromMeta = artist?.top_tracks || [];
     return fromMeta.map((t) => {
       let result: Track;
@@ -305,9 +325,9 @@
       if (t.popularity) result.popularity = t.popularity;
       return result;
     });
-  })();
+  });
 
-  $: displayedMostListened = (() => {
+  let displayedMostListened = $derived.by(() => {
     const fromMeta = artist?.most_listened || [];
     return fromMeta.map((t) => {
       let result: Track;
@@ -367,13 +387,13 @@
       }
       return result;
     });
-  })();
+  });
 
-  $: displayedSimilarArtists = (() => {
+  let displayedSimilarArtists = $derived.by(() => {
     return data.similarArtists || [];
-  })();
+  });
 
-  $: displayedSingles = (() => {
+  let displayedSingles = $derived.by(() => {
     const singles = artist?.singles || [];
     return singles
       .map((s) => {
@@ -429,9 +449,9 @@
         const dateB = b.date || "";
         return dateA.localeCompare(dateB); // Oldest first
       });
-  })();
+  });
 
-  $: displayedMissingAlbums = (() => {
+  let displayedMissingAlbums = $derived.by(() => {
     const missing = artist?.albums || [];
     return missing.filter((m) => {
       // Filter out if we have this album in our library
@@ -441,10 +461,10 @@
       );
       return !hasAlbum;
     });
-  })();
+  });
 
   // Group Albums by Type
-  $: groupedAlbums = (() => {
+  let groupedAlbums = $derived.by(() => {
     const groups: Record<string, Album[]> = {
       album: [],
       ep: [],
@@ -477,12 +497,12 @@
     });
 
     return groups;
-  })();
+  });
 
   // Displayed Albums based on active tab
-  $: displayedAlbums = (() => {
+  let displayedAlbums = $derived.by(() => {
     return groupedAlbums[activeTab as keyof typeof groupedAlbums] || [];
-  })();
+  });
 
   async function refreshMeta() {
     refreshing = true;
@@ -716,14 +736,9 @@
       "/assets/default-artist-placeholder.svg";
   }
 
-  // Local state for tabs
-  let activeTab = "album"; // Default, will update via reactive statement
-  let isBioExpanded = false;
-  let showSectionPicker = false;
-
   // Reactive tab items
   // Release Tabs (Left Side)
-  $: releaseTabs = [
+  let releaseTabs = $derived([
     {
       label: "Albums",
       value: "album",
@@ -761,10 +776,10 @@
     },
   ]
     .filter((t) => t.count > 0)
-    .map((t) => ({ ...t, label: `${t.label} (${t.count})` }));
+    .map((t) => ({ ...t, label: `${t.label} (${t.count})` })));
 
   // Track Tabs (Right Side)
-  $: trackTabs = [
+  let trackTabs = $derived([
     {
       label: "Most Scrobbled",
       value: "top_tracks",
@@ -782,30 +797,32 @@
     },
   ]
     .filter((t) => t.count > 0)
-    .map((t) => ({ ...t, label: `${t.label} (${t.count})` }));
+    .map((t) => ({ ...t, label: `${t.label} (${t.count})` })));
 
-  $: allTabs = [
+  let allTabs = $derived([
     ...releaseTabs,
     ...(missingAlbums.length > 0
       ? [{ value: "missing_albums", label: "Missing" }]
       : []),
     ...trackTabs,
-  ];
+  ]);
 
   // Ensure activeTab is valid
-  $: if (allTabs.length > 0 && !allTabs.find((t) => t.value === activeTab)) {
-    // Default to first available release tab, or first track tab
-    if (releaseTabs.length > 0) activeTab = releaseTabs[0].value;
-    else if (trackTabs.length > 0) activeTab = trackTabs[0].value;
-    else if (missingAlbums.length > 0) activeTab = "missing_albums";
-  }
+  $effect.pre(() => {
+    if (allTabs.length > 0 && !allTabs.find((t) => t.value === activeTab)) {
+      // Default to first available release tab, or first track tab
+      if (releaseTabs.length > 0) activeTab = releaseTabs[0].value;
+      else if (trackTabs.length > 0) activeTab = trackTabs[0].value;
+      else if (missingAlbums.length > 0) activeTab = "missing_albums";
+    }
+  });
 
-  $: activeTabLabel =
-    allTabs.find((t) => t.value === activeTab)?.label || "Choose section";
+  let activeTabLabel =
+    $derived(allTabs.find((t) => t.value === activeTab)?.label || "Choose section");
 
-  $: isTrackTab = ["top_tracks", "most_listened", "singles_list"].includes(
+  let isTrackTab = $derived(["top_tracks", "most_listened", "singles_list"].includes(
     activeTab,
-  );
+  ));
 </script>
 
 <div
@@ -918,7 +935,7 @@
             </p>
             {#if artist.bio.length > 300}
               <button
-                on:click={() => (isBioExpanded = !isBioExpanded)}
+                onclick={() => (isBioExpanded = !isBioExpanded)}
                 class="mt-3 text-sm font-bold text-muted uppercase tracking-widest hover:text-default transition-colors"
               >
                 {isBioExpanded ? "Read less" : "Read more"}
@@ -940,7 +957,8 @@
             {#each displayedSimilarArtists.slice(0, 10) as sim}
               <button
                 class="group w-24 text-center space-y-2"
-                on:click|stopPropagation={() => {
+                onclick={(e) => {
+                  e.stopPropagation();
                   if (sim.in_library && sim.mbid) {
                     goto(`/artist/${sim.mbid}`);
                   } else if (sim.external_url) {
@@ -983,7 +1001,7 @@
             <div class="grid grid-cols-1 gap-3 sm:[grid-template-columns:minmax(0,1fr)_auto] sm:items-center">
               <button
                 class="flex w-full items-center justify-between rounded-2xl border border-subtle bg-surface-2/70 px-4 py-3 text-left backdrop-blur-xs"
-                on:click={() => (showSectionPicker = !showSectionPicker)}
+                onclick={() => (showSectionPicker = !showSectionPicker)}
                 aria-expanded={showSectionPicker}
                 aria-label="Choose artist section"
               >
@@ -1027,7 +1045,7 @@
                           ? "border border-accent/40 bg-accent/15 text-default"
                           : "border border-transparent text-muted hover:bg-surface-3 hover:text-default"
                       }`}
-                      on:click={() => {
+                      onclick={() => {
                         activeTab = tab.value;
                         showSectionPicker = false;
                       }}
@@ -1047,7 +1065,7 @@
                 <div class="flex flex-col gap-2">
                   <button
                     class="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left text-sm font-medium text-default transition-all hover:border-accent hover:bg-surface-3"
-                    on:click={activeTab === "top_tracks"
+                    onclick={activeTab === "top_tracks"
                       ? playAllTopTracks
                       : activeTab === "most_listened"
                         ? playAllMostListened
@@ -1058,7 +1076,7 @@
                   </button>
                   <button
                     class="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left text-sm font-medium text-default transition-all hover:border-accent hover:bg-surface-3"
-                    on:click={activeTab === "top_tracks"
+                    onclick={activeTab === "top_tracks"
                       ? queueAllTopTracks
                       : activeTab === "most_listened"
                         ? queueAllMostListened
@@ -1081,7 +1099,7 @@
                   </button>
                   <button
                     class="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left text-sm font-medium text-default transition-all hover:border-accent hover:bg-surface-3"
-                    on:click={activeTab === "top_tracks"
+                    onclick={activeTab === "top_tracks"
                       ? openPlaylistModalForTopTracks
                       : activeTab === "most_listened"
                         ? openPlaylistModalForMostListened
@@ -1104,7 +1122,7 @@
                   </button>
                   <button
                     class="flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-3 text-left text-sm font-medium text-default transition-all hover:border-accent hover:bg-surface-3"
-                    on:click={activeTab === "most_listened"
+                    onclick={activeTab === "most_listened"
                       ? downloadAllMostListened
                       : activeTab === "top_tracks"
                         ? downloadAllTopTracks
@@ -1143,7 +1161,7 @@
                         ? "text-default border-accent"
                         : "text-muted border-transparent hover:text-default hover:border-accent"
                     }`}
-                    on:click={() => (activeTab = tab.value)}
+                    onclick={() => (activeTab = tab.value)}
                   >
                     {tab.label}
                   </button>
@@ -1163,7 +1181,7 @@
                         ? "text-default border-accent"
                         : "text-muted border-transparent hover:text-default hover:border-accent"
                     }`}
-                    on:click={() => (activeTab = "missing_albums")}
+                    onclick={() => (activeTab = "missing_albums")}
                   >
                     Missing
                   </button>
@@ -1181,7 +1199,7 @@
                         ? "text-default border-accent"
                         : "text-muted border-transparent hover:text-default hover:border-accent"
                     }`}
-                    on:click={() => (activeTab = tab.value)}
+                    onclick={() => (activeTab = tab.value)}
                   >
                     {tab.label}
                   </button>
@@ -1201,7 +1219,7 @@
                 <article class="group flex flex-col gap-3 sm:gap-4">
                   <button
                     class="relative aspect-square overflow-hidden rounded-lg shadow-2xl bg-surface-800 transition-transform duration-300 hover:scale-105"
-                    on:click={() => {
+                    onclick={() => {
                       const albumId = album.mb_release_id;
                       if (albumId) goto(`/album/${albumId}`);
                     }}
@@ -1548,7 +1566,7 @@
                     <td class="px-6 py-4 text-center">
                       <button
                         class="opacity-50 hover:opacity-100 transition-opacity hover:scale-110 transform disabled:opacity-20 disabled:cursor-not-allowed"
-                        on:click={() => downloadAlbum(album.mbid)}
+                        onclick={() => downloadAlbum(album.mbid)}
                         disabled={downloadingMbids.has(album.mbid)}
                         title="Download with Pearlarr"
                       >
@@ -1594,7 +1612,8 @@
             {#each displayedSimilarArtists.slice(0, 8) as sim}
               <button
                 class="group text-center space-y-2"
-                on:click|stopPropagation={() => {
+                onclick={(e) => {
+                  e.stopPropagation();
                   if (sim.in_library && sim.mbid) {
                     goto(`/artist/${sim.mbid}`);
                   } else if (sim.external_url) {
@@ -1882,7 +1901,7 @@
         <div class="flex flex-col gap-2">
           <button
             class="flex items-center gap-3 px-3 py-2 text-default hover:text-primary transition-all text-left w-full border-b border-transparent hover:border-accent group hover:bg-transparent"
-            on:click={refreshMeta}
+            onclick={refreshMeta}
             disabled={refreshing}
           >
             <svg
@@ -1903,7 +1922,7 @@
           </button>
           <button
             class="flex items-center gap-3 px-3 py-2 text-default hover:text-primary transition-all text-left w-full border-b border-transparent hover:border-accent group hover:bg-transparent"
-            on:click={scanMissing}
+            onclick={scanMissing}
             disabled={scanningMissing}
           >
             <svg
@@ -1934,7 +1953,7 @@
               <div class="flex flex-col gap-2">
                 <button
                   class="w-full px-3 py-2 text-left text-sm text-default hover:text-primary transition-all border-b border-transparent hover:border-accent flex items-center gap-2 font-normal"
-                  on:click={activeTab === "top_tracks"
+                  onclick={activeTab === "top_tracks"
                     ? playAllTopTracks
                     : activeTab === "most_listened"
                       ? playAllMostListened
@@ -1947,7 +1966,7 @@
                 </button>
                 <button
                   class="w-full px-3 py-2 text-left text-sm text-default hover:text-primary transition-all border-b border-transparent hover:border-accent flex items-center gap-2 font-normal"
-                  on:click={activeTab === "top_tracks"
+                  onclick={activeTab === "top_tracks"
                     ? queueAllTopTracks
                     : activeTab === "most_listened"
                       ? queueAllMostListened
@@ -1970,7 +1989,7 @@
                 </button>
                 <button
                   class="w-full px-3 py-2 text-left text-sm text-default hover:text-primary transition-all border-b border-transparent hover:border-accent flex items-center gap-2 font-normal"
-                  on:click={activeTab === "top_tracks"
+                  onclick={activeTab === "top_tracks"
                     ? openPlaylistModalForTopTracks
                     : activeTab === "most_listened"
                       ? openPlaylistModalForMostListened
@@ -1994,7 +2013,7 @@
                 {#if activeTab === "singles_list" || activeTab === "most_listened" || activeTab === "top_tracks"}
                   <button
                     class="w-full px-3 py-2 text-left text-sm text-default hover:text-primary transition-all border-b border-transparent hover:border-accent flex items-center gap-2 font-normal"
-                    on:click={activeTab === "most_listened" ? downloadAllMostListened : activeTab === "top_tracks" ? downloadAllTopTracks : downloadAllSingles}
+                    onclick={activeTab === "most_listened" ? downloadAllMostListened : activeTab === "top_tracks" ? downloadAllTopTracks : downloadAllSingles}
                   >
                     <svg
                       class="w-4 h-4"

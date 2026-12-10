@@ -8,22 +8,26 @@
   import { downloadTracks } from "$lib/helpers/downloader";
   import { getArtUrl, setReleaseFavorite } from "$lib/api";
 
-  let showPlaylistModal = false;
-  let selectedTrackIds: number[] = [];
-  let isDescriptionExpanded = false;
-  let favoritePending = false;
+  let showPlaylistModal = $state(false);
+  let selectedTrackIds: number[] = $state([]);
+  let isDescriptionExpanded = $state(false);
+  let favoritePending = $state(false);
 
   function openPlaylistModal(trackId: number) {
     selectedTrackIds = [trackId];
     showPlaylistModal = true;
   }
 
-  export let data: {
-    artist: string;
-    album: string;
-    tracks: Track[];
-    albumMeta?: Album;
-  };
+  interface Props {
+    data: {
+      artist: string;
+      album: string;
+      tracks: Track[];
+      albumMeta?: Album;
+    };
+  }
+
+  let { data }: Props = $props();
 
   async function toggleAlbumFavorite() {
     const albumMbid = data.albumMeta?.album_mbid || data.albumMeta?.mb_release_id;
@@ -56,12 +60,12 @@
   }
 
   // Reactive album art URL - recalculates when data changes
-  $: albumArtUrl = (() => {
+  let albumArtUrl = $derived.by(() => {
     if (data.albumMeta?.art_sha1) return getArtUrl(data.albumMeta.art_sha1);
     const withArt = data.tracks.find((t) => t.art_sha1);
     if (withArt?.art_sha1) return getArtUrl(withArt.art_sha1);
     return "/assets/default-album-placeholder.svg";
-  })();
+  });
 
   const getMusicBrainzUrl = () => {
     if (data.albumMeta?.musicbrainz_url) return data.albumMeta.musicbrainz_url;
@@ -143,7 +147,7 @@
     return `${mins}:${secs}`;
   };
 
-  $: groupedTracks = (() => {
+  let groupedTracks = $derived.by(() => {
     const groups: { [key: number]: Track[] } = {};
     for (const track of data.tracks) {
       const disc = track.disc_no || 1;
@@ -157,7 +161,7 @@
         disc: Number(disc),
         tracks: tracks.sort((a, b) => (a.track_no || 0) - (b.track_no || 0)),
       }));
-  })();
+  });
 
   function playAll() {
     if (data.tracks?.length) {
@@ -303,7 +307,7 @@
                 {#each data.albumMeta.artists as artist, i}
                   <button
                     class="hover:underline hover:text-default transition-colors"
-                    on:click={() => goto(`/artist/${artist.mbid}`)}
+                    onclick={() => goto(`/artist/${artist.mbid}`)}
                   >
                     {artist.name}
                   </button>
@@ -314,7 +318,7 @@
               {:else}
                 <button
                   class="hover:underline hover:text-default transition-colors"
-                  on:click={() =>
+                  onclick={() =>
                     goto(`/artist/${encodeURIComponent(data.artist)}`)}
                 >
                   {data.artist}
@@ -399,7 +403,7 @@
                   </p>
                   <button
                     class="text-default underline text-xs font-bold mt-2 hover:text-default/80"
-                    on:click={() => (isDescriptionExpanded = false)}
+                    onclick={() => (isDescriptionExpanded = false)}
                     >Read less</button
                   >
                 {:else}
@@ -409,7 +413,7 @@
                   {#if data.albumMeta.description.length > 200}
                     <button
                       class="text-default underline text-xs font-bold mt-1 hover:text-default/80"
-                      on:click={() => (isDescriptionExpanded = true)}
+                      onclick={() => (isDescriptionExpanded = true)}
                       >Read more</button
                     >
                   {/if}
@@ -480,7 +484,7 @@
                     </div>
                     <button
                       class="text-xs font-medium text-muted hover:text-default transition-colors"
-                      on:click={() => playDisc(group.tracks)}
+                      onclick={() => playDisc(group.tracks)}
                     >
                       Play Disc
                     </button>

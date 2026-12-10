@@ -5,7 +5,7 @@
   // boundary existed), which read as "the app is broken". Show a recoverable
   // card instead. Deliberately does NOT redirect — auth/login redirects are
   // owned by the root layout; adding another here races it into a loop.
-  $: status = $page.status;
+  let status = $derived($page.status);
 
   function reload() {
     location.reload();
@@ -30,7 +30,7 @@
         {#if status}<span class="text-white/40"> ({status})</span>{/if}
       </p>
       <div class="mt-6 flex items-center justify-center gap-3">
-        <button class="btn btn-primary" on:click={reload}>Reload</button>
+        <button class="btn btn-primary" onclick={reload}>Reload</button>
         <a class="btn btn-ghost text-white/70" href="/login">Log in</a>
       </div>
     </div>

@@ -10,14 +10,14 @@
   let unsubUser: (() => void) | undefined;
   let unsubAuth: (() => void) | undefined;
 
-  let username = "";
-  let email = "";
-  let displayName = "";
-  let password = "";
-  let confirmPassword = "";
-  let creating = false;
-  let message = "";
-  let error = "";
+  let username = $state("");
+  let email = $state("");
+  let displayName = $state("");
+  let password = $state("");
+  let confirmPassword = $state("");
+  let creating = $state(false);
+  let message = $state("");
+  let error = $state("");
 
   onMount(() => {
     unsubUser = currentUser.subscribe((value) => {
@@ -101,7 +101,7 @@
       </div>
     {/if}
 
-    <form class="space-y-5" on:submit|preventDefault={handleCreateUser}>
+    <form class="space-y-5" onsubmit={(e) => { e.preventDefault(); handleCreateUser(); }}>
       <div class="grid gap-5 md:grid-cols-2">
         <div class="space-y-2">
           <label class="block text-sm text-muted" for="new_username"

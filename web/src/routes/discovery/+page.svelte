@@ -14,15 +14,19 @@
         type RecommendedTrack,
     } from "$lib/api";
 
-    export let data: {
-        seeds: SeedArtist[];
-        artists: RecommendedArtist[];
-        albums: RecommendedAlbum[];
-        tracks: RecommendedTrack[];
-        days: number;
-    };
+    interface Props {
+        data: {
+            seeds: SeedArtist[];
+            artists: RecommendedArtist[];
+            albums: RecommendedAlbum[];
+            tracks: RecommendedTrack[];
+            days: number;
+        };
+    }
 
-    $: ({ seeds, artists, albums, tracks, days } = data);
+    let { data }: Props = $props();
+
+    let { seeds, artists, albums, tracks, days } = $derived(data);
 
     let daysOptions = [
         { value: 7, label: "Last 7 Days" },
@@ -132,7 +136,7 @@
                         option.value
                             ? 'bg-accent text-white shadow-xs'
                             : 'text-muted hover:text-default hover:bg-surface-3'}"
-                        on:click={() => changeDays(option.value)}
+                        onclick={() => changeDays(option.value)}
                     >
                         {option.label}
                     </button>
@@ -202,7 +206,7 @@
             </div>
             <div
                 class="hidden gap-4 overflow-x-auto py-4 -mx-8 px-8 scrollbar-thin scroll-pl-8 md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each seeds as seed}
                     <a
@@ -277,7 +281,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto py-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each artists as artist}
                     <a
@@ -363,7 +367,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto py-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each albums as album}
                     <div
@@ -460,7 +464,7 @@
                 <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                     <button
                         class="btn btn-primary btn-sm gap-2"
-                        on:click={playAllTracks}
+                        onclick={playAllTracks}
                     >
                         <svg
                             class="w-4 h-4"
@@ -471,7 +475,7 @@
                     </button>
                     <button
                         class="btn btn-outline btn-sm gap-2"
-                        on:click={queueAllTracks}
+                        onclick={queueAllTracks}
                     >
                         <svg
                             class="w-4 h-4"

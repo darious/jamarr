@@ -11,9 +11,9 @@
         rendererKindLabel,
     } from "$lib/renderer-utils";
 
-    let renderers: any[] = [];
-    let loading = false;
-    let error = "";
+    let renderers: any[] = $state([]);
+    let loading = $state(false);
+    let error = $state("");
 
     async function fetchRenderers(refresh = false) {
         loading = true;
@@ -56,10 +56,10 @@
         return "border-subtle bg-surface-3 text-muted";
     }
 
-    let scanStatus = "";
-    let scanProgress = 0;
-    let scanLogs: string[] = [];
-    let isScanning = false;
+    let scanStatus = $state("");
+    let scanProgress = $state(0);
+    let scanLogs: string[] = $state([]);
+    let isScanning = $state(false);
     let pollInterval: any;
 
     async function checkScanStatus() {
@@ -195,7 +195,7 @@
                             src={getRendererIcon(r)}
                             alt=""
                             loading="lazy"
-                            on:error={(e) => {
+                            onerror={(e) => {
                                 (e.currentTarget as HTMLImageElement).src =
                                     getRendererFallback(r);
                             }}

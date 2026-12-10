@@ -7,7 +7,7 @@
     getSettingsMenuItems,
     shouldShowAdminControls,
   } from "$lib/settings-menu";
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import {
     loadQueueFromServer,
@@ -35,36 +35,36 @@
     rendererSelectionId,
   } from "$lib/renderer-utils";
 
-  export let data;
+  let { data, children } = $props();
 
-  let rendererList = [];
-  let activeRenderer = "local";
+  let rendererList = $state([]);
+  let activeRenderer = $state("local");
   let unsub: (() => void) | undefined;
   let unsubUser: (() => void) | undefined;
   let unsubAuthChecked: (() => void) | undefined;
   let unsubSessionExpired: (() => void) | undefined;
-  let showSettings = false;
-  let settingsContainer: HTMLElement;
-  let showRenderers = false;
-  let renderersContainer: HTMLElement;
-  let showMobileMenu = false;
-  let showMobileSearch = false;
-  let scanMessage = "";
+  let showSettings = $state(false);
+  let settingsContainer: HTMLElement | undefined = $state();
+  let showRenderers = $state(false);
+  let renderersContainer: HTMLElement | undefined = $state();
+  let showMobileMenu = $state(false);
+  let showMobileSearch = $state(false);
+  let scanMessage = $state("");
   let isScanning = false;
-  let user = data?.user || null;
-  let authChecked = false;
-  let isAuthPage = false;
-  let activeRendererItem: any = null;
-  let authLoading = true;  // Add loading state
-  let renderersLoading = false;
-  let appInitialized = false;
-  let appInitializing = false;
+  // Seed only; currentUser drives it after mount.
+  // svelte-ignore state_referenced_locally
+  let user = $state(data?.user || null);
+  let authChecked = $state(false);
+  let authLoading = $state(true);  // Add loading state
+  let renderersLoading = $state(false);
+  let appInitialized = $state(false);
+  let appInitializing = $state(false);
   // Terminal latch: once we decide the session is dead and start redirecting to
   // /login, stop initializeAppShell from being re-entered. Without this the
   // reactive block below re-fires it (appInitializing toggles back to false) in
   // a tight loop, flickering the spinner and starving the navigation — the
   // "page unresponsive" hang. Reset once we actually reach /login.
-  let redirectingToLogin = false;
+  let redirectingToLogin = $state(false);
   let rendererPollInterval: ReturnType<typeof setInterval> | undefined;
 
   const navItems = [
@@ -84,18 +84,24 @@
   }
 
   // Track whether we're on an auth page
-  $: isAuthPage = $page.url.pathname.startsWith("/login");
-  $: activeRendererItem = rendererList.find((r) => rendererMatchesActive(r, activeRenderer));
-  $: isAdmin = shouldShowAdminControls(user);
-  $: settingsMenuItems = getSettingsMenuItems(user);
-  $: if (isAuthPage) {
-    showMobileMenu = false;
-    showMobileSearch = false;
-    // We've arrived on /login: clear the redirect latch and the loading spinner
-    // so a subsequent successful login can re-initialize the shell normally.
-    redirectingToLogin = false;
-    authLoading = false;
-  }
+  let isAuthPage = $derived($page.url.pathname.startsWith("/login"));
+  let activeRendererItem: any = $derived(
+    rendererList.find((r) => rendererMatchesActive(r, activeRenderer)),
+  );
+  let isAdmin = $derived(shouldShowAdminControls(user));
+  let settingsMenuItems = $derived(getSettingsMenuItems(user));
+  // Pre-effect: settle the spinner/menu state before the DOM updates, as the
+  // old `$:` did.
+  $effect.pre(() => {
+    if (isAuthPage) {
+      showMobileMenu = false;
+      showMobileSearch = false;
+      // We've arrived on /login: clear the redirect latch and the loading spinner
+      // so a subsequent successful login can re-initialize the shell normally.
+      redirectingToLogin = false;
+      authLoading = false;
+    }
+  });
 
   // Don't seed auth state here - wait for client-side initialization
 
@@ -188,9 +194,14 @@
     }
   });
 
-  $: if (!isAuthPage && !appInitialized && !appInitializing && !redirectingToLogin) {
-    initializeAppShell();
-  }
+  // Re-initialize the shell after leaving /login (e.g. a fresh sign-in).
+  // untrack keeps the reads inside initializeAppShell's synchronous prefix
+  // from becoming dependencies of this effect.
+  $effect.pre(() => {
+    if (!isAuthPage && !appInitialized && !appInitializing && !redirectingToLogin) {
+      untrack(initializeAppShell);
+    }
+  });
 
   onDestroy(() => {
     if (unsub) unsub();
@@ -256,10 +267,12 @@
     }
   }
 
-  $: if (typeof document !== "undefined") {
-    document.body.dataset.theme = $themeMode;
-    document.body.dataset.accent = $themeAccent;
-  }
+  $effect(() => {
+    if (typeof document !== "undefined") {
+      document.body.dataset.theme = $themeMode;
+      document.body.dataset.accent = $themeAccent;
+    }
+  });
 </script>
 
 <svelte:head>
@@ -277,7 +290,7 @@
   />
 </svelte:head>
 
-<svelte:window on:click={handleWindowClick} />
+<svelte:window onclick={handleWindowClick} />
 
 <!-- Show loading state while checking auth -->
 {#if authLoading && !isAuthPage}
@@ -314,7 +327,7 @@
             <button
               class="px-4 py-2 text-sm font-normal text-muted hover:text-default transition-all border-b-2 border-transparent hover:border-accent min-w-[200px] justify-between flex items-center gap-2 disabled:opacity-50"
               disabled={renderersLoading}
-              on:click={() => {
+              onclick={() => {
                 showRenderers = !showRenderers;
                 if (showRenderers) {
                   refreshRenderers(false).catch((e) =>
@@ -330,7 +343,7 @@
                   src={getRendererIcon(activeRendererItem)}
                   alt=""
                   loading="lazy"
-                  on:error={(e) => {
+                  onerror={(e) => {
                     (e.currentTarget as HTMLImageElement).src =
                       getRendererFallback(activeRendererItem);
                   }}
@@ -372,7 +385,7 @@
                         ? 'text-default border-accent'
                         : ''}"
                       disabled={renderersLoading}
-                      on:click={() => {
+                      onclick={() => {
                         changeRenderer(rendererSelectionId(renderer));
                         showRenderers = false;
                       }}
@@ -383,7 +396,7 @@
                           src={getRendererIcon(renderer)}
                           alt=""
                           loading="lazy"
-                          on:error={(e) => {
+                          onerror={(e) => {
                             (e.currentTarget as HTMLImageElement).src =
                               getRendererFallback(renderer);
                           }}
@@ -446,7 +459,7 @@
                   ? "text-default border-accent"
                   : "text-muted border-transparent hover:text-default hover:border-accent"
               }`}
-              on:click={() => (showSettings = !showSettings)}
+              onclick={() => (showSettings = !showSettings)}
               aria-label="Settings"
             >
               <svg
@@ -488,7 +501,7 @@
                     <a
                       class="menu-item"
                       href={item.href}
-                      on:click={() => (showSettings = false)}
+                      onclick={() => (showSettings = false)}
                     >
                       {item.label}
                     </a>
@@ -496,7 +509,7 @@
                   {#if user}
                     <button
                       class="menu-item text-red-400 hover:text-red-500"
-                      on:click={handleLogout}
+                      onclick={handleLogout}
                     >
                       Sign Out
                     </button>
@@ -525,7 +538,7 @@
             <button
               class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-muted transition-colors hover:text-default"
               aria-label="Search"
-              on:click={() => {
+              onclick={() => {
                 showMobileSearch = true;
                 showMobileMenu = false;
               }}
@@ -539,7 +552,7 @@
               class="inline-flex min-w-[120px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-muted transition-colors hover:text-default disabled:opacity-50"
               disabled={renderersLoading}
               aria-label="Select Renderer"
-              on:click={() => {
+              onclick={() => {
                 showRenderers = !showRenderers;
                 showMobileMenu = false;
                 if (showRenderers) {
@@ -554,7 +567,7 @@
                 src={getRendererIcon(activeRendererItem)}
                 alt=""
                 loading="lazy"
-                on:error={(e) => {
+                onerror={(e) => {
                   (e.currentTarget as HTMLImageElement).src =
                     getRendererFallback(activeRendererItem);
                 }}
@@ -574,7 +587,7 @@
             <button
               class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-muted transition-colors hover:text-default"
               aria-label="Menu"
-              on:click={() => {
+              onclick={() => {
                 showMobileMenu = !showMobileMenu;
                 showMobileSearch = false;
                 showRenderers = false;
@@ -594,7 +607,7 @@
                 <button
                   class="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm transition-all hover:bg-white/5 {rendererMatchesActive(renderer, activeRenderer) ? 'text-default border border-accent/40 bg-accent/10' : 'text-muted border border-transparent'}"
                   disabled={renderersLoading}
-                  on:click={() => {
+                  onclick={() => {
                     changeRenderer(rendererSelectionId(renderer));
                     showRenderers = false;
                   }}
@@ -605,7 +618,7 @@
                       src={getRendererIcon(renderer)}
                       alt=""
                       loading="lazy"
-                      on:error={(e) => {
+                      onerror={(e) => {
                         (e.currentTarget as HTMLImageElement).src =
                           getRendererFallback(renderer);
                       }}
@@ -639,7 +652,7 @@
                       : "bg-white/5 text-muted border border-transparent hover:text-default"
                   }`}
                   href={item.href}
-                  on:click={() => (showMobileMenu = false)}
+                  onclick={() => (showMobileMenu = false)}
                 >
                   {item.label}
                 </a>
@@ -655,10 +668,10 @@
               {/if}
 
               {#each settingsMenuItems as item}
-                <a class="menu-item" href={item.href} on:click={() => (showMobileMenu = false)}>{item.label}</a>
+                <a class="menu-item" href={item.href} onclick={() => (showMobileMenu = false)}>{item.label}</a>
               {/each}
               {#if user}
-                <button class="menu-item text-red-400 hover:text-red-500" on:click={handleLogout}>Sign Out</button>
+                <button class="menu-item text-red-400 hover:text-red-500" onclick={handleLogout}>Sign Out</button>
               {/if}
               {#if scanMessage}
                 <p class="px-3 py-2 text-xs text-muted">{scanMessage}</p>
@@ -676,8 +689,8 @@
           role="button"
           tabindex="0"
           aria-label="Close search"
-          on:click={() => (showMobileSearch = false)}
-          on:keydown={(e) => {
+          onclick={() => (showMobileSearch = false)}
+          onkeydown={(e) => {
             if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
               showMobileSearch = false;
             }
@@ -691,7 +704,7 @@
   {/if}
 
   <main class="pb-32">
-    <slot />
+    {@render children?.()}
   </main>
 
   {#if !isAuthPage && isAdmin}

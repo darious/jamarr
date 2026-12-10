@@ -4,14 +4,20 @@
     import { setQueue, addToQueue } from "../lib/stores/player";
     import IconButton from "$components/IconButton.svelte";
 
-    export let data: {
-        newReleases: Album[];
-        recentlyAddedAlbums: Album[];
-        recentlyPlayedAlbums: Album[];
-        recentlyPlayedArtists: Artist[];
-        discoverArtists: Artist[];
-    };
+    interface Props {
+        data: {
+            newReleases: Album[];
+            recentlyAddedAlbums: Album[];
+            recentlyPlayedAlbums: Album[];
+            recentlyPlayedArtists: Artist[];
+            discoverArtists: Artist[];
+        };
+    }
 
+    let { data }: Props = $props();
+
+    // Read once, as before: the home lists don't follow data invalidation.
+    // svelte-ignore state_referenced_locally
     const {
         newReleases,
         recentlyAddedAlbums,
@@ -145,7 +151,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto py-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each newReleases as album}
                     <div
@@ -300,7 +306,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto py-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each recentlyAddedAlbums as album}
                     <div
@@ -451,7 +457,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto pb-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each recentlyPlayedAlbums as album}
                     <div
@@ -579,7 +585,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto py-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each discoverArtists as artist}
                     <a
@@ -650,7 +656,7 @@
             </div>
             <div
                 class="hidden gap-6 overflow-x-auto py-6 -mx-8 px-8 scroll-pl-8 snap-x snap-mandatory flex-nowrap scrollbar-thin md:flex"
-                on:wheel={handleScroll}
+                onwheel={handleScroll}
             >
                 {#each recentlyPlayedArtists as artist}
                     <a
