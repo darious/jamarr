@@ -99,7 +99,7 @@ async def main():
 
             print("\n--- Testing get_recommendations ---")
             seeds_dicts = [dict(s) for s in seeds]
-            recs = await get_recommendations(conn, user_id, seeds_dicts)
+            recs = await get_recommendations(conn, user_id, seeds_dicts, 30)
             print(f"Got {len(recs)} recommendations")
             for r in recs[:3]:
                 print(r)
