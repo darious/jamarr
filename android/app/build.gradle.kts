@@ -24,7 +24,9 @@ plugins {
 
 android {
     namespace = "com.jamarr.android"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.jamarr.android"
@@ -80,7 +82,7 @@ android {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
@@ -93,16 +95,16 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.media3:media3-common:1.11.1")
     implementation("androidx.media3:media3-exoplayer:1.11.1")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     // Requeues interrupted downloads after a reboot or a network return.
     implementation("androidx.media3:media3-exoplayer-workmanager:1.11.1")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.mediarouter:mediarouter:1.8.1")
-    implementation("io.coil-kt.coil3:coil-compose:3.6.3")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
+    implementation("androidx.mediarouter:mediarouter:1.9.0")
+    implementation("io.coil-kt.coil3:coil-compose:3.7.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
     implementation("com.google.android.gms:play-services-cast:23.0.0")
     implementation("com.google.android.gms:play-services-cast-framework:23.0.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
@@ -110,13 +112,13 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
-    implementation("org.jupnp:org.jupnp:3.0.5") {
+    implementation("org.jupnp:org.jupnp:3.0.6") {
         exclude(group = "org.osgi")
     }
-    implementation("org.jupnp:org.jupnp.support:3.0.5") {
+    implementation("org.jupnp:org.jupnp.support:3.0.6") {
         exclude(group = "org.osgi")
     }
-    implementation("org.jupnp:org.jupnp.android:3.0.5") {
+    implementation("org.jupnp:org.jupnp.android:3.0.6") {
         exclude(group = "org.osgi")
     }
     implementation("org.eclipse.jetty:jetty-server:9.4.53.v20231009")
