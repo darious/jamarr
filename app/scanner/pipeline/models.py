@@ -84,10 +84,10 @@ class ArtistState:
                 "spotify_url", "homepage", "wikipedia_url", "wikidata_url",
                 "qobuz_url", "tidal_url", "lastfm_url", "discogs_url"
             ]
-            for field in link_fields:
-                if row.get(field):
-                    link_type = field.replace("_url", "")
-                    external_links[link_type] = row[field]
+            for link_field in link_fields:
+                if row.get(link_field):
+                    link_type = link_field.replace("_url", "")
+                    external_links[link_type] = row[link_field]
         
         return cls(
             mbid=row["mbid"],
