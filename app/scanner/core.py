@@ -718,8 +718,7 @@ async def warm_dns_cache():
     Pre-resolve known API hostnames to warm the DNS cache.
     This eliminates DNS lookups during scanning.
     
-    This is optional and should only be called from the CLI scanner,
-    not from the web server context.
+    Called by ScanManager when a scan starts.
     """
     global _dns_cache_warmed
     if _dns_cache_warmed:
