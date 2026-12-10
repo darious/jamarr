@@ -1,11 +1,27 @@
 <script lang="ts">
-    export let active: boolean = false;
-    export let onClick: ((e: MouseEvent) => void | Promise<void>) | undefined =
-        undefined;
-    export let title: string = "";
-    export let className: string = "";
-    export let disabled: boolean = false;
-    export let type: "button" | "submit" | "reset" = "button";
+    import type { Snippet } from "svelte";
+
+    interface Props {
+        active?: boolean;
+        onClick?: ((e: MouseEvent) => void | Promise<void>) | undefined;
+        title?: string;
+        className?: string;
+        disabled?: boolean;
+        type?: "button" | "submit" | "reset";
+        children?: Snippet;
+        [key: string]: any
+    }
+
+    let {
+        active = false,
+        onClick = undefined,
+        title = "",
+        className = "",
+        disabled = false,
+        type = "button",
+        children,
+        ...rest
+    }: Props = $props();
 
     function handleClick(e: MouseEvent) {
         if (disabled) return;
@@ -25,9 +41,9 @@
               ? "text-subtle border-transparent cursor-not-allowed"
               : "text-muted border-transparent hover:text-default hover:border-accent"
     } ${className}`}
-    on:click={handleClick}
+    onclick={handleClick}
     {title}
-    {...$$restProps}
+    {...rest}
 >
-    <slot />
+    {@render children?.()}
 </button>

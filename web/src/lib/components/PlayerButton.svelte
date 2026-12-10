@@ -1,13 +1,29 @@
 <script lang="ts">
+    import type { Snippet } from "svelte";
+
     import IconButton from "./IconButton.svelte";
 
-    export let onClick: ((e: MouseEvent) => void | Promise<void>) | undefined =
-        undefined;
-    export let variant: "primary" | "outline" = "outline";
-    export let size: "sm" | "md" = "md";
-    export let disabled: boolean = false;
-    export let title: string = "";
-    export let className: string = "";
+    interface Props {
+        onClick?: ((e: MouseEvent) => void | Promise<void>) | undefined;
+        variant?: "primary" | "outline";
+        size?: "sm" | "md";
+        disabled?: boolean;
+        title?: string;
+        className?: string;
+        children?: Snippet;
+        [key: string]: any
+    }
+
+    let {
+        onClick = undefined,
+        variant = "outline",
+        size = "md",
+        disabled = false,
+        title = "",
+        className = "",
+        children,
+        ...rest
+    }: Props = $props();
 
     // Map variants to IconButton variants
     const variantMap = {
@@ -25,7 +41,7 @@
         : 'h-10 w-10'} {disabled
         ? 'opacity-50 pointer-events-none'
         : ''} {className}"
-    {...$$restProps}
+    {...rest}
 >
-    <slot />
+    {@render children?.()}
 </IconButton>

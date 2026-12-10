@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { createEventDispatcher } from "svelte";
   import { playerState, playFromQueue, reorderQueue } from "$stores/player";
   import { getArtUrl } from "$lib/api";
   import AddToPlaylistModal from "$lib/components/AddToPlaylistModal.svelte";
   import TrackCard from "$lib/components/TrackCard.svelte";
 
-  const dispatch = createEventDispatcher();
+  interface Props {
+    visible?: boolean;
+    onclose?: () => void;
+    onclear?: () => void;
+  }
 
-  export let visible = false;
+  let { visible = false, onclose, onclear }: Props = $props();
 
   const formatTime = (seconds: number | null | undefined) => {
     if (!seconds || isNaN(seconds)) return "0:00";
@@ -16,12 +19,12 @@
     return `${m}:${s.toString().padStart(2, "0")}`;
   };
 
-  const close = () => dispatch("close");
-  const clear = () => dispatch("clear");
+  const close = () => onclose?.();
+  const clear = () => onclear?.();
 
   // Playlist Modal
-  let showPlaylistModal = false;
-  let selectedTrackIds: number[] = [];
+  let showPlaylistModal = $state(false);
+  let selectedTrackIds: number[] = $state([]);
 
   const openPlaylistModal = (trackId: number, e: MouseEvent) => {
     e.stopPropagation();
@@ -35,14 +38,14 @@
   };
 
   // Drag state
-  let dragIndex: number | null = null;
-  let isDragging = false;
-  let dragPos = { x: 0, y: 0 };
-  let dropIndex: number | null = null;
-  let dragTrack: any = null;
+  let dragIndex: number | null = $state(null);
+  let isDragging = $state(false);
+  let dragPos = $state({ x: 0, y: 0 });
+  let dropIndex: number | null = $state(null);
+  let dragTrack: any = $state(null);
 
   // Scroll state
-  let scrollContainer: HTMLElement;
+  let scrollContainer: HTMLElement | undefined = $state();
   let autoScrollSpeed = 0;
   let animationFrameId: number | null = null;
 
@@ -162,11 +165,11 @@
 </script>
 
 <svelte:window
-  on:keydown={(e) => {
+  onkeydown={(e) => {
     if (!visible) return;
     if (e.key === "Escape") close();
   }}
-  on:dragover={(e) => {
+  ondragover={(e) => {
     if (isDragging) {
       dragPos = { x: e.clientX, y: e.clientY };
     }
@@ -210,8 +213,8 @@
     role="button"
     aria-label="Close queue"
     tabindex="0"
-    on:click={close}
-    on:keydown={(e) => {
+    onclick={close}
+    onkeydown={(e) => {
       if (e.key === "Enter" || e.key === " " || e.key === "Escape") close();
     }}
   ></div>
@@ -240,7 +243,7 @@
         <button
           class="btn btn-outline btn-sm"
           title="Save queue as playlist"
-          on:click={openPlaylistModalForQueue}
+          onclick={openPlaylistModalForQueue}
         >
           <svg
             class="h-4 w-4"
@@ -259,7 +262,7 @@
         <button
           class="btn btn-outline btn-sm"
           title="Clear queue"
-          on:click={clear}
+          onclick={clear}
         >
           <svg
             class="h-4 w-4"
@@ -275,7 +278,7 @@
             />
           </svg>
         </button>
-        <button class="btn btn-outline btn-sm" title="Close" on:click={close}>
+        <button class="btn btn-outline btn-sm" title="Close" onclick={close}>
           <svg
             class="h-4 w-4"
             fill="none"
@@ -304,8 +307,8 @@
         class="flex-1 overflow-y-auto px-2 py-2 md:px-3 scrollbar-hide"
         role="list"
         bind:this={scrollContainer}
-        on:dragover={handleDragOverContainer}
-        on:drop={handleDrop}
+        ondragover={handleDragOverContainer}
+        ondrop={handleDrop}
       >
         <div class="space-y-1">
           {#each $playerState.queue as track, idx}
@@ -370,7 +373,7 @@
           <div
             role="listitem"
             class="h-12 w-full flex items-center justify-center text-transparent"
-            on:dragover={(e) => {
+            ondragover={(e) => {
               e.preventDefault();
               dropIndex = $playerState.queue.length;
             }}

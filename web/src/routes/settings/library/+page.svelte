@@ -974,7 +974,7 @@
                             bind:checked={scanAll}
                             label="Scan All (Full Refresh)"
                             className="checkbox-accent font-bold"
-                            on:click={toggleScanAll}
+                            onclick={toggleScanAll}
                         />
                     </div>
                     <div class="divider my-1"></div>
@@ -983,7 +983,7 @@
                             bind:checked={runFilesystem}
                             label="Scan & add/update files"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -991,7 +991,7 @@
                             bind:checked={doMetadata}
                             label="Pull artist metadata (MusicBrainz)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -999,7 +999,7 @@
                             bind:checked={doBio}
                             label="Pull bios (Wikipedia)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -1007,7 +1007,7 @@
                             bind:checked={doArtwork}
                             label="Pull artist artwork (fanart.tv)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -1015,7 +1015,7 @@
                             bind:checked={doSpotifyArtwork}
                             label="Pull artist artwork (Spotify fallback)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                 </div>
@@ -1026,7 +1026,7 @@
                             bind:checked={doTopTracks}
                             label="Refresh top tracks (ListenBrainz)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -1034,7 +1034,7 @@
                             bind:checked={doSingles}
                             label="Refresh singles (MusicBrainz)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -1042,7 +1042,7 @@
                             bind:checked={doSimilarArtists}
                             label="Refresh similar artists (ListenBrainz)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <div class="form-control">
@@ -1050,7 +1050,7 @@
                             bind:checked={doAlbumMetadata}
                             label="Scan album metadata (Desc, Charts, Links)"
                             className="checkbox-primary"
-                            on:click={updateScanAllState}
+                            onclick={updateScanAllState}
                         />
                     </div>
                     <!-- Links refresh is now part of metadata/implicit, removed separate checkbox -->

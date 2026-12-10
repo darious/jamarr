@@ -2,14 +2,18 @@
   import { onMount } from "svelte";
   import { scaleBand, scaleLinear } from "d3-scale";
 
-  export let rows: { label: string; plays: number }[] = [];
+  interface Props {
+    rows?: { label: string; plays: number }[];
+  }
 
-  let container: HTMLDivElement | null = null;
-  let width = 600;
-  let height = 400; // Default fallback
+  let { rows = [] }: Props = $props();
+
+  let container: HTMLDivElement | null = $state(null);
+  let width = $state(600);
+  let height = $state(400); // Default fallback
 
   // Reactively update dimensions
-  $: maxPlays = Math.max(1, ...rows.map((r) => r.plays || 0));
+  let maxPlays = $derived(Math.max(1, ...rows.map((r) => r.plays || 0)));
   // Remove fixed height calculation based on rows
   // $: height = Math.max(220, rows.length * 24 + 32);
 
@@ -17,18 +21,18 @@
   const margin = { top: 10, right: 44, bottom: 25, left: 80 };
 
   // Calculate inner dimensions
-  $: innerWidth = Math.max(0, width - margin.left - margin.right);
-  $: innerHeight = Math.max(0, height - margin.top - margin.bottom);
+  let innerWidth = $derived(Math.max(0, width - margin.left - margin.right));
+  let innerHeight = $derived(Math.max(0, height - margin.top - margin.bottom));
 
   // Create scales
-  $: xScale = scaleLinear().domain([0, maxPlays]).range([0, innerWidth]);
+  let xScale = $derived(scaleLinear().domain([0, maxPlays]).range([0, innerWidth]));
 
-  $: yScale = scaleBand()
+  let yScale = $derived(scaleBand()
     .domain(rows.map((r) => r.label))
     .range([0, innerHeight])
-    .padding(0.25);
+    .padding(0.25));
 
-  $: xTicks = xScale.ticks(5);
+  let xTicks = $derived(xScale.ticks(5));
 
   onMount(() => {
     const updateDimensions = () => {

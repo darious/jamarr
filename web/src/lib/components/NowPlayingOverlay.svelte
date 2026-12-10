@@ -32,20 +32,23 @@
     }
   });
 
-  let progress = 0;
-  let duration = 0;
+  let duration = $state(0);
 
-  // Sync with store
-  $: if ($playerState.queue[$playerState.current_index]) {
-    duration = $playerState.queue[$playerState.current_index].duration_seconds;
-  }
+  // Sync with store. Keeps the last known duration while the current queue
+  // item is missing, so it stays an effect rather than a derived.
+  $effect.pre(() => {
+    if ($playerState.queue[$playerState.current_index]) {
+      duration = $playerState.queue[$playerState.current_index].duration_seconds;
+    }
+  });
 
-  // Sync progress from store
-  $: progress = $playerState.position_seconds || 0;
+  // Sync progress from store. handleSeek overrides it optimistically until
+  // the next store update.
+  let progress = $derived($playerState.position_seconds || 0);
 
   // Some renderers can't pause (capabilities.can_pause) or seek (can_seek).
-  $: canSeek = $rendererControls.canSeek;
-  $: playAction = playButtonAction($playerState.is_playing, $rendererControls);
+  let canSeek = $derived($rendererControls.canSeek);
+  let playAction = $derived(playButtonAction($playerState.is_playing, $rendererControls));
 
   onDestroy(() => {
     if (typeof document !== "undefined") {
@@ -93,37 +96,41 @@
     seek(time);
   }
 
-  let queueContainer: HTMLElement;
-  let scrollTimeout: any;
-  let lastScrollIndex = -1;
+  let queueContainer: HTMLElement | undefined = $state();
+  let scrollTimeout: ReturnType<typeof setTimeout> | undefined;
+  let lastScrollIndex = $state(-1);
 
   // Auto-scroll to active track ONLY when index changes
-  $: if (
-    $nowPlayingVisible &&
-    $playerState.current_index >= 0 &&
-    queueContainer &&
-    $playerState.current_index !== lastScrollIndex
-  ) {
-    lastScrollIndex = $playerState.current_index;
-    // Small delay to ensure render
-    clearTimeout(scrollTimeout);
-    scrollTimeout = setTimeout(() => {
-      scrollToActive();
-    }, 100);
-  }
+  $effect(() => {
+    if (
+      $nowPlayingVisible &&
+      $playerState.current_index >= 0 &&
+      queueContainer &&
+      $playerState.current_index !== lastScrollIndex
+    ) {
+      lastScrollIndex = $playerState.current_index;
+      // Small delay to ensure render
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        scrollToActive();
+      }, 100);
+    }
+  });
 
   // Initial scroll on open
-  $: if (
-    $nowPlayingVisible &&
-    queueContainer &&
-    $playerState.current_index >= 0
-  ) {
-    if (lastScrollIndex === -1) {
-      // First open
-      lastScrollIndex = $playerState.current_index;
-      setTimeout(() => scrollToActive(), 100);
+  $effect(() => {
+    if (
+      $nowPlayingVisible &&
+      queueContainer &&
+      $playerState.current_index >= 0
+    ) {
+      if (lastScrollIndex === -1) {
+        // First open
+        lastScrollIndex = $playerState.current_index;
+        setTimeout(() => scrollToActive(), 100);
+      }
     }
-  }
+  });
 
   function scrollToActive() {
     if (!queueContainer) return;
@@ -146,13 +153,17 @@
     }
   }
 
-  // Reset scroll index when overlay closes so it scrolls again on next open
-  $: if (!$nowPlayingVisible) {
-    lastScrollIndex = -1;
-  }
 
+  // Reset scroll index when overlay closes so it scrolls again on next open
+  $effect(() => {
+    if (!$nowPlayingVisible) {
+      lastScrollIndex = -1;
+    }
+  });
+
+  // Previous is_playing value; only this effect reads it, so not reactive.
   let wasPlaying = false;
-  $: {
+  $effect(() => {
     if (wasPlaying && !$playerState.is_playing) {
       if (
         $playerState.queue.length &&
@@ -166,12 +177,12 @@
       }
     }
     wasPlaying = $playerState.is_playing;
-  }
+  });
 
   // Drag and drop state
-  let dragIndex: number | null = null;
-  let isDragging = false;
-  let dropIndex: number | null = null;
+  let dragIndex: number | null = $state(null);
+  let isDragging = $state(false);
+  let dropIndex: number | null = $state(null);
 
   const handleDragStart = (event: DragEvent, idx: number) => {
     dragIndex = idx;
@@ -217,8 +228,8 @@
   };
 
   // Playlist modal
-  let showPlaylistModal = false;
-  let selectedTrackIds: number[] = [];
+  let showPlaylistModal = $state(false);
+  let selectedTrackIds: number[] = $state([]);
 
   const openPlaylistModal = (trackId: number) => {
     selectedTrackIds = [trackId];
@@ -256,7 +267,7 @@
           <button
             class="btn btn-outline btn-sm"
             title="Close"
-            on:click={toggleNowPlaying}
+            onclick={toggleNowPlaying}
           >
             <svg
               class="h-5 w-5"
@@ -367,7 +378,7 @@
                     ? `/album/${$playerState.queue[$playerState.current_index]?.mb_release_id}`
                     : "#"}
                   class="hover:text-white hover:underline pointer-events-auto cursor-pointer"
-                  on:click|stopPropagation={() => nowPlayingVisible.set(false)}
+                  onclick={(e) => { e.stopPropagation(); nowPlayingVisible.set(false); }}
                 >
                   {$playerState.queue[$playerState.current_index]?.album ||
                     "Unknown Album"}
@@ -418,8 +429,8 @@
               <div class="space-y-2 w-full">
                 <div
                   class="relative h-4 w-full flex items-center group/slider {canSeek ? 'cursor-pointer' : 'cursor-default'}"
-                  on:click={handleSeek}
-                  on:keydown={(e) => {
+                  onclick={handleSeek}
+                  onkeydown={(e) => {
                     if (!canSeek) return;
                     if (e.key === "ArrowRight")
                       seek(Math.min(duration, progress + 5));
@@ -462,7 +473,7 @@
                 <button
                   class="btn btn-outline"
                   aria-label="Previous track"
-                  on:click={previous}
+                  onclick={previous}
                 >
                   <svg class="h-8 w-8" fill="currentColor" viewBox="0 0 24 24"
                     ><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg
@@ -472,7 +483,7 @@
                   class="btn btn-primary"
                   aria-label={PLAY_BUTTON_LABELS[playAction]}
                   title={PLAY_BUTTON_LABELS[playAction]}
-                  on:click={() =>
+                  onclick={() =>
                     $playerState.is_playing ? pause() : resume()}
                 >
                   {#if playAction === "stop"}
@@ -499,7 +510,7 @@
                 <button
                   class="btn btn-outline"
                   aria-label="Next track"
-                  on:click={next}
+                  onclick={next}
                 >
                   <svg class="h-8 w-8" fill="currentColor" viewBox="0 0 24 24"
                     ><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg

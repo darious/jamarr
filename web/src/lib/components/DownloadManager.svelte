@@ -2,16 +2,14 @@
     import { downloadStore, type DownloadJob } from "$stores/downloads";
     import { slide } from "svelte/transition";
 
-    let activeJobs: DownloadJob[] = [];
-    let isExpanded = true;
+    let isExpanded = $state(true);
 
-    $: activeJobs = Object.values(
-        $downloadStore as Record<string, DownloadJob>,
-    ).filter(
-        (job) => true, // Show all jobs
+    // Show all jobs
+    let activeJobs: DownloadJob[] = $derived(
+        Object.values($downloadStore as Record<string, DownloadJob>),
     );
 
-    $: hasJobs = activeJobs.length > 0;
+    let hasJobs = $derived(activeJobs.length > 0);
 
     function toggle() {
         isExpanded = !isExpanded;
@@ -33,7 +31,7 @@
     >
         <button
             class="w-full flex items-center justify-between bg-surface-2 px-4 py-2 border-b border-subtle cursor-pointer hover:bg-surface-3 transition-colors text-left"
-            on:click={toggle}
+            onclick={toggle}
             type="button"
         >
             <div class="flex items-center gap-2">
@@ -82,16 +80,20 @@
                                 {#if job.status === "downloading" || job.status === "pending"}
                                     <button
                                         class="text-red-400 hover:text-red-500"
-                                        on:click|stopPropagation={() =>
-                                            cancel(job.id)}
+                                        onclick={(e) => {
+                                            e.stopPropagation();
+                                            cancel(job.id);
+                                        }}
                                     >
                                         Cancel
                                     </button>
                                 {:else}
                                     <button
                                         class="text-subtle hover:text-default"
-                                        on:click|stopPropagation={() =>
-                                            downloadStore.removeJob(job.id)}
+                                        onclick={(e) => {
+                                            e.stopPropagation();
+                                            downloadStore.removeJob(job.id);
+                                        }}
                                     >
                                         ✕
                                     </button>
@@ -164,7 +166,7 @@
                 >
                     <button
                         class="text-xs text-muted hover:text-white transition-colors"
-                        on:click={() => downloadStore.clearCompleted()}
+                        onclick={() => downloadStore.clearCompleted()}
                     >
                         Clear All & Close
                     </button>

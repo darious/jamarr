@@ -8,5 +8,5 @@
 </script>
 
 <div class="min-h-screen bg-surface-50">
-  <QueueDrawer visible={true} on:close={handleClose} on:clear={handleClear} />
+  <QueueDrawer visible={true} onclose={handleClose} onclear={handleClear} />
 </div>

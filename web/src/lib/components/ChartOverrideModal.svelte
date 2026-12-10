@@ -1,29 +1,40 @@
 <script lang="ts">
     import { fade, scale } from "svelte/transition";
-    import { createEventDispatcher } from "svelte";
     import {
         setChartOverride,
         deleteChartOverride,
         type ChartAlbum,
     } from "$lib/api";
 
-    export let entry: ChartAlbum | null = null;
-    export let visible = false;
-
-    const dispatch = createEventDispatcher();
-
-    let mbidInput = "";
-    let saving = false;
-    let error = "";
-
-    $: if (visible && entry) {
-        mbidInput = entry.overridden ? entry.release_group_mbid || "" : "";
-        error = "";
+    interface Props {
+        entry?: ChartAlbum | null;
+        visible?: boolean;
+        onclose?: () => void;
+        onsaved?: () => void;
     }
+
+    let {
+        entry = null,
+        visible = $bindable(false),
+        onclose,
+        onsaved,
+    }: Props = $props();
+
+    let mbidInput = $state("");
+    let saving = $state(false);
+    let error = $state("");
+
+    // Reset the form whenever the modal opens or the entry changes.
+    $effect.pre(() => {
+        if (visible && entry) {
+            mbidInput = entry.overridden ? entry.release_group_mbid || "" : "";
+            error = "";
+        }
+    });
 
     function close() {
         visible = false;
-        dispatch("close");
+        onclose?.();
     }
 
     async function save() {
@@ -32,7 +43,7 @@
         error = "";
         try {
             await setChartOverride(entry.artist, entry.title, mbidInput.trim());
-            dispatch("saved");
+            onsaved?.();
             close();
         } catch (e) {
             error = e instanceof Error ? e.message : "Failed to save override";
@@ -47,7 +58,7 @@
         error = "";
         try {
             await deleteChartOverride(entry.artist, entry.title);
-            dispatch("saved");
+            onsaved?.();
             close();
         } catch (e) {
             error =
@@ -62,10 +73,10 @@
     <div
         class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 cursor-pointer"
         transition:fade
-        on:click|self={close}
+        onclick={(e) => e.target === e.currentTarget && close()}
         role="button"
         tabindex="0"
-        on:keydown={(e) => e.key === "Escape" && close()}
+        onkeydown={(e) => e.key === "Escape" && close()}
     >
         <div
             class="bg-surface-50 border border-white/10 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col"
@@ -78,7 +89,7 @@
                 <button
                     class="btn btn-ghost btn-sm btn-circle"
                     aria-label="Close"
-                    on:click={close}
+                    onclick={close}
                 >
                     <svg
                         class="w-5 h-5"
@@ -114,7 +125,7 @@
                     class="input input-sm w-full bg-white/5 border-white/10 focus:border-primary-500"
                     placeholder="Release group MBID or MusicBrainz URL"
                     bind:value={mbidInput}
-                    on:keydown={(e) => e.key === "Enter" && save()}
+                    onkeydown={(e) => e.key === "Enter" && save()}
                 />
                 {#if error}
                     <div class="text-xs text-error-500">{error}</div>
@@ -128,7 +139,7 @@
                     <button
                         class="btn btn-sm btn-ghost text-error-500"
                         disabled={saving}
-                        on:click={removeOverride}
+                        onclick={removeOverride}
                     >
                         Remove Override
                     </button>
@@ -138,7 +149,7 @@
                 <button
                     class="btn btn-sm variant-filled-primary"
                     disabled={saving || !mbidInput.trim()}
-                    on:click={save}
+                    onclick={save}
                 >
                     {#if saving}
                         <span class="loading loading-spinner loading-xs"></span>

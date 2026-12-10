@@ -1,24 +1,35 @@
 <script lang="ts">
-  export let gainDb: number | null | undefined = null;
-  export let mode: string | null | undefined = null;
-  export let normalized: boolean | null | undefined = false;
-  export let targetLufs: number | null | undefined = null;
-  export let tone: "default" | "overlay" = "default";
-  export let compact = false;
+  interface Props {
+    gainDb?: number | null | undefined;
+    mode?: string | null | undefined;
+    normalized?: boolean | null | undefined;
+    targetLufs?: number | null | undefined;
+    tone?: "default" | "overlay";
+    compact?: boolean;
+  }
 
-  $: hasGain = typeof gainDb === "number" && Number.isFinite(gainDb);
-  $: gainText = hasGain
+  let {
+    gainDb = null,
+    mode = null,
+    normalized = false,
+    targetLufs = null,
+    tone = "default",
+    compact = false
+  }: Props = $props();
+
+  let hasGain = $derived(typeof gainDb === "number" && Number.isFinite(gainDb));
+  let gainText = $derived(hasGain
     ? `${gainDb > 0 ? "+" : ""}${gainDb.toFixed(1)} dB`
-    : "raw";
-  $: modeLabel = mode === "album" ? "Album" : mode === "track" ? "Track" : "Gain";
-  $: label = compact ? gainText : `${modeLabel} ${gainText}`;
-  $: title = hasGain && normalized
+    : "raw");
+  let modeLabel = $derived(mode === "album" ? "Album" : mode === "track" ? "Track" : "Gain");
+  let label = $derived(compact ? gainText : `${modeLabel} ${gainText}`);
+  let title = $derived(hasGain && normalized
     ? `Loudness normalization to ${targetLufs ?? -16} LUFS`
-    : "Loudness normalization is not applied";
-  $: classes =
-    tone === "overlay"
+    : "Loudness normalization is not applied");
+  let classes =
+    $derived(tone === "overlay"
       ? "border-white/20 bg-white/10 text-white/80"
-      : "border-subtle bg-surface-2 text-muted";
+      : "border-subtle bg-surface-2 text-muted");
 </script>
 
 <span

@@ -134,7 +134,7 @@
     <section class="mb-8 rounded-xl border border-subtle bg-surface-2/70 p-5">
       <div class="mb-4 flex items-center justify-between gap-4">
         <h2 class="text-lg font-semibold">Security Alerts</h2>
-        <TabButton type="button" on:click={loadMonitoring}>Refresh</TabButton>
+        <TabButton type="button" onClick={loadMonitoring}>Refresh</TabButton>
       </div>
       {#if summary.alerts.length}
         <div class="space-y-2">
@@ -180,7 +180,7 @@
               bind:value={lineCount}
             />
           </label>
-          <TabButton type="button" disabled={logLoading} on:click={loadLog}>
+          <TabButton type="button" disabled={logLoading} onClick={loadLog}>
             {logLoading ? "Loading..." : "Reload"}
           </TabButton>
         </div>

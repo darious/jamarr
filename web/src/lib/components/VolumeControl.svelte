@@ -1,28 +1,41 @@
 <script lang="ts">
     import { playerState, setVolume } from "$stores/player";
 
-    export let showIcon = true;
-    export let iconClass = "h-5 w-5 text-white/60";
-    export let sliderClass = "range range-xs range-primary w-24";
-    export let sliderStyle = "";
-    export let containerClass = "flex items-center gap-2 group";
+    interface Props {
+        showIcon?: boolean;
+        iconClass?: string;
+        sliderClass?: string;
+        sliderStyle?: string;
+        containerClass?: string;
+    }
+
+    let {
+        showIcon = true,
+        iconClass = "h-5 w-5 text-white/60",
+        sliderClass = "range range-xs range-primary w-24",
+        sliderStyle = "",
+        containerClass = "flex items-center gap-2 group"
+    }: Props = $props();
 
     // When the device volume is unknown, 1% — a first slider touch must never
     // be able to blast a renderer (50% of a TV's master scale is deafening).
     const UNKNOWN_VOLUME = 0.01;
 
-    let volume = ($playerState.volume != null) ? $playerState.volume / 100 : UNKNOWN_VOLUME;
+    let volume = $state(($playerState.volume != null) ? $playerState.volume / 100 : UNKNOWN_VOLUME);
 
     // Sync from store (0-100 → 0-1). The backend seeds the store with the
-    // real device volume; null means it is genuinely unknown.
-    $: if ($playerState.volume !== null && $playerState.volume !== undefined) {
-        const newVol = $playerState.volume / 100;
-        if (Math.abs(volume - newVol) > 0.01) {
-            volume = newVol;
+    // real device volume; null means it is genuinely unknown. Pre-effect so
+    // the slider is synced before the DOM updates, as the old `$:` was.
+    $effect.pre(() => {
+        if ($playerState.volume !== null && $playerState.volume !== undefined) {
+            const newVol = $playerState.volume / 100;
+            if (Math.abs(volume - newVol) > 0.01) {
+                volume = newVol;
+            }
+        } else {
+            volume = UNKNOWN_VOLUME;
         }
-    } else {
-        volume = UNKNOWN_VOLUME;
-    }
+    });
 
     function handleInput(e: Event) {
         const val = parseFloat((e.currentTarget as HTMLInputElement).value);
@@ -61,7 +74,7 @@
         max="1"
         step="0.01"
         value={volume}
-        on:input={handleInput}
+        oninput={handleInput}
         class="volume-slider {sliderClass}"
         style={sliderStyle}
     />

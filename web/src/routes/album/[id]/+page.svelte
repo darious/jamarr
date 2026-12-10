@@ -518,7 +518,7 @@
 <AddToPlaylistModal
   bind:visible={showPlaylistModal}
   trackIds={selectedTrackIds}
-  on:close={() => {
+  onclose={() => {
     selectedTrackIds = [];
   }}
 />
