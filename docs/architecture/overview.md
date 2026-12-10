@@ -160,7 +160,7 @@ The frontend provides a polished, app-like user experience:
 - `deploy.sh`: Optional upgrade helper for an image install, run where `docker-compose.yml`, `.env` and `config.yaml` live (no checkout). Steps: prune unused images, pull, ensure DB is up, dump the DB to `./backups` (keeps 5), run migrations (`docker compose run --rm jamarr python migrations/apply_migrations.py`), restart the app. `docker compose pull && docker compose up -d` alone is a complete upgrade, since migrations also apply at startup.
 - `dev.sh`: Starts dev stack with hot-reload; derives `HOST_IP` from an internal route if not provided.
 - `test.sh`: Runs the test suite in Docker; brings up the test DB, runs pytest inside `jamarr_test_runner`, tears down the stack on success (leaves DB running on failure for debugging).
-- `lint.sh [python|svelte|all]`: Runs Ruff and/or Svelte Check (Svelte via the dev Compose stack).
+- `lint.sh [python|ty|svelte|css|all]`: Runs Ruff + ty and/or Svelte Check (Svelte via the dev Compose stack).
 
 ### Database Migrations
 - Location: `migrations/*.sql`, ordered numerically (e.g., `001_*.sql`).

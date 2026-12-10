@@ -13,6 +13,8 @@ CSS_PASS=0
 CSS_FAIL=0
 PYTHON_PASS=0
 PYTHON_FAIL=0
+TY_PASS=0
+TY_FAIL=0
 
 install_frontend_deps() {
     local install_cmd="npm install"
@@ -67,6 +69,20 @@ run_python() {
     fi
 }
 
+run_ty() {
+    # --all-packages: tui/ is checked too and needs its own deps (textual).
+    # Rule baseline lives in pyproject.toml [tool.ty.*].
+    echo "🔍 Running Python Type Check (ty)..."
+    if uv run --all-packages ty check; then
+        echo "✅ Type Check Passed"
+        TY_PASS=$((TY_PASS + 1))
+    else
+        echo "❌ Type Check Failed"
+        TY_FAIL=$((TY_FAIL + 1))
+        return 1
+    fi
+}
+
 EXIT_CODE=0
 
 if [[ "$MODE" == "svelte" ]]; then
@@ -77,6 +93,10 @@ elif [[ "$MODE" == "css" ]]; then
     run_css || EXIT_CODE=1
 elif [[ "$MODE" == "python" ]]; then
     run_python || EXIT_CODE=1
+    echo ""
+    run_ty || EXIT_CODE=1
+elif [[ "$MODE" == "ty" ]]; then
+    run_ty || EXIT_CODE=1
 else
     # Run all
     install_frontend_deps || EXIT_CODE=1
@@ -85,6 +105,8 @@ else
     run_css || EXIT_CODE=1
     echo ""
     run_python || EXIT_CODE=1
+    echo ""
+    run_ty || EXIT_CODE=1
 fi
 
 echo ""
@@ -92,5 +114,6 @@ echo "📋 Lint Summary"
 echo "Svelte: pass ${SVELTE_PASS} fail ${SVELTE_FAIL}"
 echo "CSS: pass ${CSS_PASS} fail ${CSS_FAIL}"
 echo "Python: pass ${PYTHON_PASS} fail ${PYTHON_FAIL}"
+echo "Types: pass ${TY_PASS} fail ${TY_FAIL}"
 
 exit $EXIT_CODE

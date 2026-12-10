@@ -29,8 +29,9 @@ See [Dev Mode](getting-started/dev-mode.md) for details.
 ## Linting
 
 ```bash
-./lint.sh           # ruff (Python) + svelte-check + css
-./lint.sh python    # Python only
+./lint.sh           # ruff + ty (Python) + svelte-check + css
+./lint.sh python    # Python only (ruff + ty)
+./lint.sh ty        # ty type check only
 ```
 
 ## Conventions
