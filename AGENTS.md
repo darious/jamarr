@@ -265,13 +265,13 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   device is attached) and run `ANDROID_SERIAL=emulator-5554 android/test.sh`.
 - Android toolchain (user-local, no root): JDK 21 (Temurin) at `~/Android/jdk`, SDK at
   `~/Android/Sdk`, installed via `cmdline-tools`. AGP 9 / Gradle 9 need JDK 17+.
-  `compileSdk = 37` resolves to the `platforms;android-37.0` package, not
-  `platforms;android-37`. **Neither is in the repo or provisioned by any script** —
+  compileSdk is `release(37) { minorApiLevel = 2 }` (Compose 1.13 / Coil 3.7 need
+  37.1+), i.e. the `platforms;android-37.2` package. **Neither is in the repo or provisioned by any script** —
   on a fresh box both are absent and `test.sh` exits with "No Android SDK found".
   To reinstall: unpack a Temurin JDK 21 tarball to `~/Android/jdk`, unzip the linux
   `commandlinetools` bundle to `~/Android/Sdk/cmdline-tools/latest`, then
   `yes | sdkmanager --licenses` and `sdkmanager "platform-tools"
-  "platforms;android-37.0" "build-tools;37.0.0" "emulator"
+  "platforms;android-37.2" "build-tools;37.0.0" "emulator"
   "system-images;android-36;google_apis;x86_64"` (~2 GiB). Last known-good set:
   JDK 21.0.12+8, cmdline-tools 22.0, platform-tools 37.0.1, build-tools 37.0.0,
   emulator 37.1.11. `sdkmanager` and `avdmanager` live in
