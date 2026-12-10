@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { page } from "$lib/stores/page";
+  import { page } from "$app/state";
 
   // Passive error boundary: a load failure used to render a blank page (no
   // boundary existed), which read as "the app is broken". Show a recoverable
   // card instead. Deliberately does NOT redirect — auth/login redirects are
   // owned by the root layout; adding another here races it into a loop.
-  let status = $derived($page.status);
+  let status = $derived(page.status);
 
   function reload() {
     location.reload();
@@ -26,7 +26,7 @@
     >
       <h1 class="text-2xl font-semibold text-white">Something went wrong</h1>
       <p class="mt-2 text-sm text-white/60">
-        {$page.error?.message || "The page failed to load."}
+        {page.error?.message || "The page failed to load."}
         {#if status}<span class="text-white/40"> ({status})</span>{/if}
       </p>
       <div class="mt-6 flex items-center justify-center gap-3">

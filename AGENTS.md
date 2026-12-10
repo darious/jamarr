@@ -256,8 +256,8 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
 - New top-level route under `web/src/routes/` must also be added to
   `_SPA_ROUTE_PREFIXES` in `app/main.py`, or the backend 404s it.
 - SvelteKit 3: config lives in the `sveltekit({...})` call in `web/vite.config.ts`
-  (no `svelte.config.js`). `$app/stores` is gone — legacy components import
-  `page` from `$lib/stores/page` (a store over `$app/state`, which `$:` can't see).
+  (no `svelte.config.js`). `$app/stores` is gone — import `page` from
+  `$app/state` (an object, not a store: `page.url`, not `$page.url`).
   `strict: false` in `web/tsconfig.json` is deliberate (TS 6 defaults it on).
 - `android/test.sh` probes for the SDK (`~/Android/Sdk`, then `/opt/android-sdk`) and
   for a JDK (`~/Android/jdk`, then the usual `/usr/lib/jvm` LTS paths) when

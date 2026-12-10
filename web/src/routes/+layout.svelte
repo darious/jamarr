@@ -24,7 +24,7 @@
     setUser,
   } from "$stores/user";
   import { initializeAuth, sessionExpired } from "$lib/stores/auth";
-  import { page } from "$lib/stores/page";
+  import { page } from "$app/state";
   import { themeAccent, themeMode } from "$stores/theme";
   import {
     getRendererFallback,
@@ -84,7 +84,7 @@
   }
 
   // Track whether we're on an auth page
-  let isAuthPage = $derived($page.url.pathname.startsWith("/login"));
+  let isAuthPage = $derived(page.url.pathname.startsWith("/login"));
   let activeRendererItem: any = $derived(
     rendererList.find((r) => rendererMatchesActive(r, activeRenderer)),
   );
@@ -434,7 +434,7 @@
             {#each navItems as item}
               <a
                 class={`px-4 py-2 text-sm font-normal transition-all border-b-2 ${
-                  item.active($page.url.pathname)
+                  item.active(page.url.pathname)
                     ? "text-default border-accent"
                     : "text-muted border-transparent hover:text-default hover:border-accent"
                 }`}
@@ -455,7 +455,7 @@
           <div class="relative" bind:this={settingsContainer}>
             <button
               class={`p-2 transition-all border-b-2 ${
-                $page.url.pathname.startsWith("/settings")
+                page.url.pathname.startsWith("/settings")
                   ? "text-default border-accent"
                   : "text-muted border-transparent hover:text-default hover:border-accent"
               }`}
@@ -647,7 +647,7 @@
               {#each navItems as item}
                 <a
                   class={`rounded-xl px-3 py-3 text-sm font-medium transition-colors ${
-                    item.active($page.url.pathname)
+                    item.active(page.url.pathname)
                       ? "bg-accent/15 text-default border border-accent/40"
                       : "bg-white/5 text-muted border border-transparent hover:text-default"
                   }`}

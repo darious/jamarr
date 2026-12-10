@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from "$lib/stores/page";
+    import { page } from "$app/state";
     import { goto, refreshAll } from "$app/navigation";
     import { fade } from "svelte/transition";
     import TrackCard from "$components/TrackCard.svelte";
@@ -38,7 +38,7 @@
     ];
 
     async function changeDays(newDays: number) {
-        const url = new URL($page.url.href);
+        const url = new URL(page.url.href);
         url.searchParams.set("days", newDays.toString());
         await goto(url, { reset: false });
     }
