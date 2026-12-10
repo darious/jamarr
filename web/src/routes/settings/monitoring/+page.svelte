@@ -15,16 +15,16 @@
   let unsubUser: (() => void) | undefined;
   let unsubAuth: (() => void) | undefined;
 
-  let summary: MonitoringSummary | null = null;
-  let logData: MonitoringLogResponse | null = null;
-  let selectedLog = "security";
-  let lineCount = 200;
-  let loading = true;
-  let logLoading = false;
-  let error = "";
+  let summary: MonitoringSummary | null = $state(null);
+  let logData: MonitoringLogResponse | null = $state(null);
+  let selectedLog = $state("security");
+  let lineCount = $state(200);
+  let loading = $state(true);
+  let logLoading = $state(false);
+  let error = $state("");
 
-  $: selectedInfo = summary?.logs.find((log) => log.key === selectedLog);
-  $: logText = logData?.lines.join("\n") || "";
+  let selectedInfo = $derived(summary?.logs.find((log) => log.key === selectedLog));
+  let logText = $derived(logData?.lines.join("\n") || "");
 
   onMount(() => {
     unsubUser = currentUser.subscribe((value) => {
@@ -110,7 +110,7 @@
               ? "border-accent bg-accent/10"
               : "border-subtle bg-surface-2/70 hover:border-muted"
           }`}
-          on:click={() => {
+          onclick={() => {
             selectedLog = log.key;
             loadLog();
           }}
@@ -163,7 +163,7 @@
             <select
               class="select select-bordered mt-1"
               bind:value={selectedLog}
-              on:change={loadLog}
+              onchange={loadLog}
             >
               {#each summary.logs as log}
                 <option value={log.key}>{log.name}</option>

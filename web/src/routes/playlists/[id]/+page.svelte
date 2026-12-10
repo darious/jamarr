@@ -20,12 +20,12 @@
     import AddToPlaylistModal from "$components/AddToPlaylistModal.svelte";
     import { downloadTracks } from "$lib/helpers/downloader";
 
-    let playlist: PlaylistDetail | null = null;
-    let loading = true;
-    let editing = false;
-    let editName = "";
-    let editDesc = "";
-    let editPublic = false;
+    let playlist: PlaylistDetail | null = $state(null);
+    let loading = $state(true);
+    let editing = $state(false);
+    let editName = $state("");
+    let editDesc = $state("");
+    let editPublic = $state(false);
 
     // Helper for adding single track to playlist (different from adding WHOLE playlist to queue)
     function handleAddToPlaylistInternal(trackId: number) {
@@ -38,10 +38,10 @@
         selectedTrackIds = [trackId];
     }
 
-    let showPlaylistModal = false;
-    let selectedTrackIds: number[] = [];
+    let showPlaylistModal = $state(false);
+    let selectedTrackIds: number[] = $state([]);
 
-    $: id = $page.params.id;
+    let id = $derived($page.params.id);
 
     async function load() {
         loading = true;
@@ -190,8 +190,8 @@
     }
 
     // Drag and Drop Logic
-    let draggingIndex: number | null = null;
-    let dragOverIndex: number | null = null;
+    let draggingIndex: number | null = $state(null);
+    let dragOverIndex: number | null = $state(null);
 
     // Auto-scroll logic
     let autoScrollSpeed = 0;
@@ -298,13 +298,13 @@
 </script>
 
 <svelte:window
-    on:dragover={(e) => {
+    ondragover={(e) => {
         if (draggingIndex !== null) {
             e.preventDefault();
             checkAutoScroll(e.clientY);
         }
     }}
-    on:dragend={handleDragEnd}
+    ondragend={handleDragEnd}
 />
 
 <div class="min-h-screen bg-surface-1 pb-20">
@@ -560,10 +560,10 @@
                         role="listitem"
                         class="relative group"
                         draggable="true"
-                        on:dragstart={(e) => handleDragStart(e, index)}
-                        on:dragover={(e) => handleDragOver(e, index)}
-                        on:drop={(e) => handleDrop(e, index)}
-                        on:dragend={handleDragEnd}
+                        ondragstart={(e) => handleDragStart(e, index)}
+                        ondragover={(e) => handleDragOver(e, index)}
+                        ondrop={(e) => handleDrop(e, index)}
+                        ondragend={handleDragEnd}
                     >
                         <TrackCard
                             track={{
@@ -611,7 +611,7 @@
                     <div
                         role="listitem"
                         class="h-12 w-full flex items-center justify-center text-transparent"
-                        on:dragover={(e) => {
+                        ondragover={(e) => {
                             e.preventDefault();
                             dragOverIndex = playlist.tracks.length;
                         }}

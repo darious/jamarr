@@ -14,23 +14,23 @@
     type ScheduledRun,
   } from "$lib/api";
 
-  let jobs: SchedulerJob[] = [];
-  let tasks: ScheduledTask[] = [];
-  let runsByTask: Record<number, ScheduledRun[]> = {};
-  let loading = true;
-  let error = "";
-  let createError = "";
-  let createSuccess = "";
-  let selectedJob = "";
-  let cron = "0 3 * * *";
-  let enabled = true;
-  let editingTaskId: number | null = null;
-  let editCron = "";
-  let expandedTaskId: number | null = null;
-  let actionMessage = "";
-  let showJobs = false;
-  let jobsContainer: HTMLElement;
-  $: selectedJobItem = jobs.find((job) => job.key === selectedJob);
+  let jobs: SchedulerJob[] = $state([]);
+  let tasks: ScheduledTask[] = $state([]);
+  let runsByTask: Record<number, ScheduledRun[]> = $state({});
+  let loading = $state(true);
+  let error = $state("");
+  let createError = $state("");
+  let createSuccess = $state("");
+  let selectedJob = $state("");
+  let cron = $state("0 3 * * *");
+  let enabled = $state(true);
+  let editingTaskId: number | null = $state(null);
+  let editCron = $state("");
+  let expandedTaskId: number | null = $state(null);
+  let actionMessage = $state("");
+  let showJobs = $state(false);
+  let jobsContainer: HTMLElement | undefined = $state();
+  let selectedJobItem = $derived(jobs.find((job) => job.key === selectedJob));
   let pollHandle: ReturnType<typeof setInterval> | null = null;
 
   onMount(async () => {
@@ -236,7 +236,7 @@
           <button
             type="button"
             class="mt-2 w-full px-4 py-2 text-sm font-normal text-muted hover:text-default transition-all border-b-2 border-transparent hover:border-accent rounded-lg border border-subtle bg-surface-2 justify-between flex items-center gap-2"
-            on:click={() => (showJobs = !showJobs)}
+            onclick={() => (showJobs = !showJobs)}
             aria-label="Select scheduled job"
           >
             <span class="truncate">
@@ -268,7 +268,7 @@
                     job.key
                       ? 'text-default border-accent'
                       : ''}"
-                    on:click={() => {
+                    onclick={() => {
                       selectedJob = job.key;
                       showJobs = false;
                     }}
@@ -297,7 +297,7 @@
           <input type="checkbox" bind:checked={enabled} />
           Enabled
         </label>
-        <button class="btn btn-primary btn-sm" on:click={handleCreate}>
+        <button class="btn btn-primary btn-sm" onclick={handleCreate}>
           Add Job
         </button>
       </div>
@@ -309,7 +309,7 @@
           <h2 class="text-lg font-semibold">Scheduled Jobs</h2>
           <p class="text-sm text-muted">Last run, next run, and status.</p>
         </div>
-        <button class="btn btn-outline btn-sm" on:click={loadData}>
+        <button class="btn btn-outline btn-sm" onclick={loadData}>
           Refresh
         </button>
       </div>
@@ -342,21 +342,21 @@
                     {task.last_status || "idle"}
                   </span>
                   {#if task.last_status === "running"}
-                    <button class="btn btn-outline btn-xs" on:click={() => handleStop(task)}>
+                    <button class="btn btn-outline btn-xs" onclick={() => handleStop(task)}>
                       Stop
                     </button>
                   {:else}
-                    <button class="btn btn-outline btn-xs" on:click={() => handleRun(task)}>
+                    <button class="btn btn-outline btn-xs" onclick={() => handleRun(task)}>
                       Run Now
                     </button>
                   {/if}
-                  <button class="btn btn-outline btn-xs" on:click={() => toggleRuns(task.id)}>
+                  <button class="btn btn-outline btn-xs" onclick={() => toggleRuns(task.id)}>
                     Runs
                   </button>
-                  <button class="btn btn-ghost btn-xs" on:click={() => startEdit(task)}>
+                  <button class="btn btn-ghost btn-xs" onclick={() => startEdit(task)}>
                     Edit
                   </button>
-                  <button class="btn btn-ghost btn-xs text-red-400" on:click={() => handleDelete(task)}>
+                  <button class="btn btn-ghost btn-xs text-red-400" onclick={() => handleDelete(task)}>
                     Delete
                   </button>
                 </div>
@@ -372,10 +372,10 @@
                         type="text"
                         bind:value={editCron}
                       />
-                      <button class="btn btn-primary btn-xs" on:click={() => saveEdit(task)}>
+                      <button class="btn btn-primary btn-xs" onclick={() => saveEdit(task)}>
                         Save
                       </button>
-                      <button class="btn btn-ghost btn-xs" on:click={cancelEdit}>
+                      <button class="btn btn-ghost btn-xs" onclick={cancelEdit}>
                         Cancel
                       </button>
                     </div>
@@ -397,7 +397,7 @@
                       <input
                         type="checkbox"
                         checked={task.enabled}
-                        on:change={() => toggleEnabled(task)}
+                        onchange={() => toggleEnabled(task)}
                       />
                       Enabled
                     </label>

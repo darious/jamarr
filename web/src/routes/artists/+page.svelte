@@ -4,32 +4,31 @@
   import { goto } from "$app/navigation";
   import TabButton from "$lib/components/TabButton.svelte";
 
-  export let data: {
-    artists: Artist[];
-    start: string;
-    index: string[];
-    favoriteOnly?: boolean;
-  };
+  interface Props {
+    data: {
+      artists: Artist[];
+      start: string;
+      index: string[];
+      favoriteOnly?: boolean;
+    };
+  }
 
-  let artists: Artist[] = data.artists;
+  let { data }: Props = $props();
 
-  let showAllArtists = false;
-  let showFavoriteArtists = false;
-  let visibleArtists: Artist[] = artists;
-  let activeFilter = data.start;
+  // All of these follow the page data. activeFilter is also bound to the
+  // letter <select>; the binding overrides it until the next navigation.
+  let artists: Artist[] = $derived(data.artists);
+  let activeFilter = $derived(data.start);
+  let showFavoriteArtists = $derived(!!data.favoriteOnly);
+  let showAllArtists = $state(false);
 
   // Filters from backend. Ensure '#' is at the start if present.
-  let filters: string[] = [];
-  $: {
-    artists = data.artists;
-    activeFilter = data.start;
-    showFavoriteArtists = !!data.favoriteOnly;
-
+  let filters: string[] = $derived.by(() => {
     const idx = data.index || [];
     const hasHash = idx.includes("#");
     const letters = idx.filter((c) => c !== "#").sort();
-    filters = hasHash ? ["#", ...letters] : letters;
-  }
+    return hasHash ? ["#", ...letters] : letters;
+  });
 
   const isPrimaryArtist = (artist: Artist) => {
     if (
@@ -41,9 +40,9 @@
     return artist.primary_album_count > 0;
   };
 
-  $: visibleArtists = showAllArtists
-    ? artists
-    : artists.filter(isPrimaryArtist);
+  let visibleArtists: Artist[] = $derived(
+    showAllArtists ? artists : artists.filter(isPrimaryArtist),
+  );
 
   function buildQuery(filter: string, favoriteOnly = showFavoriteArtists) {
     const params = new URLSearchParams();
@@ -99,7 +98,7 @@
               ? "border-rose-500/50 bg-rose-500/15 text-default"
               : "border-subtle bg-surface-2 text-muted hover:text-default"
           }`}
-          on:click={toggleFavoriteFilter}
+          onclick={toggleFavoriteFilter}
           aria-pressed={showFavoriteArtists}
           title={showFavoriteArtists ? "Show all artists" : "Show favorite artists only"}
         >
@@ -154,7 +153,7 @@
           <select
             class="w-full rounded-xl border border-subtle bg-surface-2 px-3 py-3 text-sm text-default"
             bind:value={activeFilter}
-            on:change={(e) =>
+            onchange={(e) =>
               handleFilterClick((e.currentTarget as HTMLSelectElement).value)}
           >
             {#each filters as filter}
@@ -199,7 +198,7 @@
             ? "border-rose-500/50 bg-rose-500/15 text-default"
             : "border-subtle bg-surface-2 text-muted"
         }`}
-        on:click={toggleFavoriteFilter}
+        onclick={toggleFavoriteFilter}
         aria-pressed={showFavoriteArtists}
       >
         <svg

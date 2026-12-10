@@ -11,14 +11,14 @@
   } from "$stores/user";
   import { setAccessToken, setupTokenRefresh } from "$lib/stores/auth";
 
-  let username = "";
-  let password = "";
-  let email = "";
-  let displayName = "";
-  let error = "";
-  let loading = false;
-  let setupMode = false;
-  let setupChecked = false;
+  let username = $state("");
+  let password = $state("");
+  let email = $state("");
+  let displayName = $state("");
+  let error = $state("");
+  let loading = $state(false);
+  let setupMode = $state(false);
+  let setupChecked = $state(false);
   let user = null;
   let authReady = false;
   let unsubUser: (() => void) | undefined;
@@ -123,7 +123,7 @@
           </div>
         {/if}
 
-        <form class="space-y-4" on:submit|preventDefault={handleSetup}>
+        <form class="space-y-4" onsubmit={(e) => { e.preventDefault(); handleSetup(); }}>
           <div class="space-y-2">
             <label class="block text-sm text-white/70" for="setup-username"
               >Username</label
@@ -210,7 +210,7 @@
           </div>
         {/if}
 
-        <form class="space-y-4" on:submit|preventDefault={handleLogin}>
+        <form class="space-y-4" onsubmit={(e) => { e.preventDefault(); handleLogin(); }}>
           <div class="space-y-2">
             <label class="block text-sm text-white/70" for="login-username"
               >Username</label

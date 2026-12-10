@@ -5,15 +5,15 @@
   import TabButton from "$lib/components/TabButton.svelte";
   import IconButton from "$lib/components/IconButton.svelte";
 
-  let summary: MediaQualitySummary | null = null;
-  let loading = true;
-  let error = "";
+  let summary: MediaQualitySummary | null = $state(null);
+  let loading = $state(true);
+  let error = $state("");
 
   // Modal State
-  let showModal = false;
-  let modalTitle = "";
-  let modalItems: EntityItem[] = [];
-  let modalLoading = false;
+  let showModal = $state(false);
+  let modalTitle = $state("");
+  let modalItems: EntityItem[] = $state([]);
+  let modalLoading = $state(false);
 
   async function load() {
     loading = true;
@@ -125,7 +125,7 @@
               <div class="flex items-baseline gap-2">
                 <button
                   class="text-3xl font-bold text-primary hover:underline"
-                  on:click={() => drillDown("all", "total")}
+                  onclick={() => drillDown("all", "total")}
                 >
                   {summary.artist_stats.all.total}
                 </button>
@@ -139,7 +139,7 @@
                   <span>With background art</span>
                   <button
                     class="font-medium text-default hover:text-primary hover:underline"
-                    on:click={() => drillDown("all", "background")}
+                    onclick={() => drillDown("all", "background")}
                   >
                     {summary.artist_stats.all.with_background}
                   </button>
@@ -156,7 +156,7 @@
                       <span class="text-muted capitalize">{source}</span>
                       <button
                         class="font-medium bg-surface-3 px-2 py-0.5 rounded-sm text-default hover:bg-primary/20 hover:text-primary transition-colors"
-                        on:click={() => drillDown("all", "source", source)}
+                        onclick={() => drillDown("all", "source", source)}
                       >
                         {count}
                       </button>
@@ -176,14 +176,14 @@
                       <div class="flex gap-2">
                         <button
                           class="font-medium bg-surface-3 px-2 py-0.5 rounded-sm text-default hover:bg-primary/20 hover:text-primary transition-colors"
-                          on:click={() => drillDown("all", "link_type", type)}
+                          onclick={() => drillDown("all", "link_type", type)}
                           title="View Artists with this link"
                         >
                           {count}
                         </button>
                         <button
                           class="font-medium bg-red-500/10 px-2 py-0.5 rounded-sm text-red-200 hover:bg-red-500/20 hover:text-red-100 transition-colors"
-                          on:click={() =>
+                          onclick={() =>
                             drillDown("all", "missing_link_type", type)}
                           title="View Artists missing this link"
                         >
@@ -207,7 +207,7 @@
               <div class="flex items-baseline gap-2">
                 <button
                   class="text-3xl font-bold text-primary hover:underline"
-                  on:click={() => drillDown("primary", "total")}
+                  onclick={() => drillDown("primary", "total")}
                 >
                   {summary.artist_stats.primary.total}
                 </button>
@@ -221,7 +221,7 @@
                   <span>With background art</span>
                   <button
                     class="font-medium text-default hover:text-primary hover:underline"
-                    on:click={() => drillDown("primary", "background")}
+                    onclick={() => drillDown("primary", "background")}
                   >
                     {summary.artist_stats.primary.with_background}
                   </button>
@@ -238,7 +238,7 @@
                       <span class="text-muted capitalize">{source}</span>
                       <button
                         class="font-medium bg-surface-3 px-2 py-0.5 rounded-sm text-default hover:bg-primary/20 hover:text-primary transition-colors"
-                        on:click={() => drillDown("primary", "source", source)}
+                        onclick={() => drillDown("primary", "source", source)}
                       >
                         {count}
                       </button>
@@ -258,7 +258,7 @@
                       <div class="flex gap-2">
                         <button
                           class="font-medium bg-surface-3 px-2 py-0.5 rounded-sm text-default hover:bg-primary/20 hover:text-primary transition-colors"
-                          on:click={() =>
+                          onclick={() =>
                             drillDown("primary", "link_type", type)}
                           title="View Artists with this link"
                         >
@@ -266,7 +266,7 @@
                         </button>
                         <button
                           class="font-medium bg-red-500/10 px-2 py-0.5 rounded-sm text-red-200 hover:bg-red-500/20 hover:text-red-100 transition-colors"
-                          on:click={() =>
+                          onclick={() =>
                             drillDown("primary", "missing_link_type", type)}
                           title="View Artists missing this link"
                         >
@@ -344,7 +344,7 @@
                 <span>With artwork</span>
                 <button
                   class="font-medium text-default hover:text-purple-400 hover:underline"
-                  on:click={() => drillDown("album", "artwork", "present")}
+                  onclick={() => drillDown("album", "artwork", "present")}
                 >
                   {summary.album_stats.with_artwork}
                 </button>
@@ -353,7 +353,7 @@
                 <span>Missing artwork</span>
                 <button
                   class="font-medium text-red-400 hover:text-red-500 hover:underline"
-                  on:click={() => drillDown("album", "artwork", "missing")}
+                  onclick={() => drillDown("album", "artwork", "missing")}
                 >
                   {summary.album_stats.total - summary.album_stats.with_artwork}
                 </button>
@@ -371,14 +371,14 @@
                     <div class="flex gap-2">
                       <button
                         class="font-medium bg-surface-3 px-2 py-0.5 rounded-sm text-default hover:bg-purple-500/20 hover:text-purple-400 transition-colors"
-                        on:click={() => drillDown("album", "link_type", type)}
+                        onclick={() => drillDown("album", "link_type", type)}
                         title="View Albums with this link"
                       >
                         {count}
                       </button>
                       <button
                         class="font-medium bg-red-500/10 px-2 py-0.5 rounded-sm text-red-200 hover:bg-red-500/20 hover:text-red-100 transition-colors"
-                        on:click={() =>
+                        onclick={() =>
                           drillDown("album", "missing_link_type", type)}
                         title="View Albums missing this link"
                       >
@@ -405,8 +405,9 @@
       role="button"
       tabindex="0"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
-      on:click={closeModal}
-      on:keydown|self={(e) => {
+      onclick={closeModal}
+      onkeydown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Escape") closeModal();
       }}
     >
@@ -414,8 +415,8 @@
         role="button"
         tabindex="0"
         class="w-full max-w-lg max-h-[80vh] flex flex-col rounded-2xl border border-subtle surface-glass-popover shadow-2xl cursor-default"
-        on:click|stopPropagation
-        on:keydown|stopPropagation
+        onclick={(e) => e.stopPropagation()}
+        onkeydown={(e) => e.stopPropagation()}
       >
         <div
           class="flex items-center justify-between p-4 border-b border-subtle text-default"

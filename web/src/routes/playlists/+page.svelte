@@ -14,22 +14,22 @@
     import TabButton from "$lib/components/TabButton.svelte";
     import Checkbox from "$lib/components/Checkbox.svelte";
 
-    let playlists: Playlist[] = [];
-    let loading = true;
-    let showCreateModal = false;
-    let newName = "";
-    let newDesc = "";
-    let newPublic = false;
-    let creating = false;
-    let showSortDropdown = false;
-    let chartFile: File | null = null;
-    let chartFileName = "";
-    let parseError = "";
+    let playlists: Playlist[] = $state([]);
+    let loading = $state(true);
+    let showCreateModal = $state(false);
+    let newName = $state("");
+    let newDesc = $state("");
+    let newPublic = $state(false);
+    let creating = $state(false);
+    let showSortDropdown = $state(false);
+    let chartFile: File | null = $state(null);
+    let chartFileName = $state("");
+    let parseError = $state("");
 
     // Sorting
-    let sortBy: "updated" | "name" = "updated";
+    let sortBy: "updated" | "name" = $state("updated");
 
-    $: sortedPlaylists = [...playlists].sort((a, b) => {
+    let sortedPlaylists = $derived([...playlists].sort((a, b) => {
         if (sortBy === "name") {
             return a.name.localeCompare(b.name);
         } else {
@@ -39,7 +39,7 @@
                 new Date(a.updated_at).getTime()
             );
         }
-    });
+    }));
 
     onMount(async () => {
         try {
@@ -490,7 +490,7 @@
                                 id="chart-file"
                                 type="file"
                                 accept=".txt,.csv"
-                                on:change={handleFileSelect}
+                                onchange={handleFileSelect}
                                 class="hidden"
                             />
                             <label
@@ -520,7 +520,7 @@
                                     type="button"
                                     class="btn btn-sm btn-ghost text-subtle hover:text-default"
                                     aria-label="Clear file"
-                                    on:click={() => {
+                                    onclick={() => {
                                         chartFile = null;
                                         chartFileName = "";
                                         parseError = "";

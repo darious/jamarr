@@ -7,13 +7,18 @@
   import { currentUser } from "$stores/user";
   import IconButton from "$lib/components/IconButton.svelte";
   import ChartOverrideModal from "$lib/components/ChartOverrideModal.svelte";
+  import { SvelteSet } from "svelte/reactivity";
 
-  export let data: { chart: ChartAlbum[] };
+  interface Props {
+    data: { chart: ChartAlbum[] };
+  }
 
-  let refreshing = false;
-  let downloadingMbids = new Set<string>();
-  let overrideEntry: ChartAlbum | null = null;
-  let overrideModalVisible = false;
+  let { data }: Props = $props();
+
+  let refreshing = $state(false);
+  const downloadingMbids = new SvelteSet<string>();
+  let overrideEntry: ChartAlbum | null = $state(null);
+  let overrideModalVisible = $state(false);
 
   function openOverrideModal(entry: ChartAlbum) {
     overrideEntry = entry;
@@ -37,14 +42,12 @@
     if (!mbid || downloadingMbids.has(mbid)) return;
 
     downloadingMbids.add(mbid);
-    downloadingMbids = downloadingMbids;
 
     try {
       await triggerPearlarrDownload(mbid);
     } catch (e) {
       console.error(e);
       downloadingMbids.delete(mbid);
-      downloadingMbids = downloadingMbids;
     }
   }
 
@@ -72,14 +75,14 @@
     }
   }
 
-  let activeFilter: "all" | "missing" | "new" = "all";
+  let activeFilter: "all" | "missing" | "new" = $state("all");
 
-  $: displayedChart = data.chart.filter((entry: ChartAlbum) => {
+  let displayedChart = $derived(data.chart.filter((entry: ChartAlbum) => {
     if (activeFilter === "missing") return !entry.in_library;
     if (activeFilter === "new")
       return entry.status.toLowerCase() === "new entry";
     return true;
-  }) as ChartAlbum[];
+  }) as ChartAlbum[]);
 
   function getStatusColor(status: string) {
     switch (status.toLowerCase()) {
@@ -141,7 +144,7 @@
     <button
       class="btn variant-filled-primary"
       disabled={refreshing}
-      on:click={handleRefresh}
+      onclick={handleRefresh}
     >
       {#if refreshing}
         <span class="loading loading-spinner text-white"></span>
@@ -173,7 +176,7 @@
             ? "text-default border-accent"
             : "text-muted border-transparent hover:text-default hover:border-accent"
         }`}
-        on:click={() => (activeFilter = tab.value)}
+        onclick={() => (activeFilter = tab.value)}
       >
         {tab.label}
       </button>
@@ -199,8 +202,8 @@
           class="relative aspect-square rounded-lg overflow-hidden bg-surface-3 shadow-lg transition-transform duration-300 hover:scale-105 border border-transparent hover:border-subtle/30 cursor-pointer text-left w-full outline-hidden focus-visible:ring-2 focus-visible:ring-primary-500"
           role="button"
           tabindex="0"
-          on:click={() => handleCardClick(entry)}
-          on:keydown={(e) => handleKeyDown(e, entry)}
+          onclick={() => handleCardClick(entry)}
+          onkeydown={(e) => handleKeyDown(e, entry)}
         >
           {#if entry.in_library && entry.art_sha1}
             <img
@@ -262,7 +265,7 @@
                 <button
                   type="button"
                   class="btn btn-primary shadow-xl flex items-center gap-2 px-4 py-2 transition-transform hover:scale-105"
-                  on:click|stopPropagation={(e) => {
+                  onclick={(e) => {
                     e.stopPropagation();
                     handleDownload(entry);
                   }}
@@ -376,7 +379,7 @@
                 class="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-muted hover:text-default"
                 title="Fix MusicBrainz match"
                 aria-label="Fix MusicBrainz match for {title}"
-                on:click={() => openOverrideModal(entry)}
+                onclick={() => openOverrideModal(entry)}
               >
                 <svg
                   class="w-3.5 h-3.5"

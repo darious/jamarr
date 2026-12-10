@@ -1,18 +1,18 @@
 <script lang="ts">
   import { setQueue } from "$stores/player";
   import { goto, refreshAll } from "$app/navigation";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { currentUser } from "$lib/stores/user";
   import IconButton from "$lib/components/IconButton.svelte";
   import TabButton from "$lib/components/TabButton.svelte";
   import HistoryChart from "$lib/components/HistoryChart.svelte";
   import { getArtUrl } from "$lib/api";
-  let showScopeMenu = false;
-  let showSourceMenu = false;
-  let showRangeMenu = false;
-  let scopeMenuContainer: HTMLElement | null = null;
-  let sourceMenuContainer: HTMLElement | null = null;
-  let rangeMenuContainer: HTMLElement | null = null;
+  let showScopeMenu = $state(false);
+  let showSourceMenu = $state(false);
+  let showRangeMenu = $state(false);
+  let scopeMenuContainer: HTMLElement | null = $state(null);
+  let sourceMenuContainer: HTMLElement | null = $state(null);
+  let rangeMenuContainer: HTMLElement | null = $state(null);
   const rangeOptions = [
     { value: "last7", label: "Last 7 days" },
     { value: "last30", label: "Last 30 days" },
@@ -23,110 +23,121 @@
     { value: "custom", label: "Custom" },
   ];
 
-  export let data: {
-    history: Array<{
-      id: number;
-      timestamp: string | number;
-      client_ip: string;
-      client_id: string | null;
-      source?: string;
-      user?: {
-        id: number | null;
-        username: string | null;
-        display_name: string | null;
-        email: string | null;
-      } | null;
-      track: {
+  interface Props {
+    data: {
+      history: Array<{
         id: number;
-        title: string;
-        artist: string;
-        album: string;
-        art_sha1: string | null;
-        mb_release_id?: string | null;
-        duration_seconds: number;
-        codec: string | null;
-        bit_depth: number | null;
-        sample_rate_hz: number | null;
-        date: string | null;
+        timestamp: string | number;
+        client_ip: string;
+        client_id: string | null;
+        source?: string;
+        user?: {
+          id: number | null;
+          username: string | null;
+          display_name: string | null;
+          email: string | null;
+        } | null;
+        track: {
+          id: number;
+          title: string;
+          artist: string;
+          album: string;
+          art_sha1: string | null;
+          mb_release_id?: string | null;
+          duration_seconds: number;
+          codec: string | null;
+          bit_depth: number | null;
+          sample_rate_hz: number | null;
+          date: string | null;
+        };
+      }>;
+      scope: string;
+      source: string;
+      range: string;
+      dateFrom: string;
+      dateTo: string;
+      page: number;
+      stats: {
+        daily: { day: string; plays: number }[];
+        artists: {
+          artist: string;
+          art_sha1: string | null;
+          plays: number;
+        }[];
+        albums: {
+          album: string;
+          artist: string;
+          art_sha1: string | null;
+          mb_release_id?: string | null;
+          plays: number;
+        }[];
+        tracks: {
+          id: number;
+          title: string;
+          artist: string;
+          album: string;
+          art_sha1: string | null;
+          mb_release_id?: string | null;
+          plays: number;
+        }[];
       };
-    }>;
-    scope: string;
-    source: string;
-    range: string;
-    dateFrom: string;
-    dateTo: string;
-    page: number;
-    stats: {
-      daily: { day: string; plays: number }[];
-      artists: {
-        artist: string;
-        art_sha1: string | null;
-        plays: number;
-      }[];
-      albums: {
-        album: string;
-        artist: string;
-        art_sha1: string | null;
-        mb_release_id?: string | null;
-        plays: number;
-      }[];
-      tracks: {
-        id: number;
-        title: string;
-        artist: string;
-        album: string;
-        art_sha1: string | null;
-        mb_release_id?: string | null;
-        plays: number;
-      }[];
+      artistMbid?: string;
+      artistName?: string;
+      albumMbid?: string;
+      albumName?: string;
+      trackId?: string;
+      trackName?: string;
     };
-    artistMbid?: string;
-    artistName?: string;
-    albumMbid?: string;
-    albumName?: string;
-    trackId?: string;
-    trackName?: string;
-  };
-
-  let scope = data.scope || "mine";
-  let source = data.source || "all";
-  let range = data.range || "last7";
-  let dateFrom = data.dateFrom;
-  let dateTo = data.dateTo;
-  let pendingRange = range;
-  let pendingFrom = dateFrom;
-  let pendingTo = dateTo;
-  let restoredFilters = false;
-  let artistMbid = data.artistMbid || "";
-  let artistName = data.artistName || "";
-  let albumMbid = data.albumMbid || "";
-  let albumName = data.albumName || "";
-  let trackId = data.trackId || "";
-  let trackName = data.trackName || "";
-  $: page = data.page || 1;
-  $: if (data) {
-    scope = data.scope || "mine";
-    source = data.source || "all";
-    range = data.range || "last7";
-    dateFrom = data.dateFrom;
-    dateTo = data.dateTo;
-    artistMbid = data.artistMbid || "";
-    artistName = data.artistName || "";
-    albumMbid = data.albumMbid || "";
-    albumName = data.albumName || "";
-    trackId = data.trackId || "";
-    trackName = data.trackName || "";
-    if (!showRangeMenu) {
-      pendingRange = range;
-      pendingFrom = dateFrom;
-      pendingTo = dateTo;
-    }
   }
-  $: hasNextPage = data.history.length === 20; // Assuming limit is 20
-  $: dailyMax = Math.max(
+
+  let { data }: Props = $props();
+
+  // Seeded from the page data by the $effect.pre below, which runs before
+  // the first render.
+  let scope = $state("mine");
+  let source = $state("all");
+  let range = $state("last7");
+  let dateFrom = $state("");
+  let dateTo = $state("");
+  let pendingRange = $state("last7");
+  let pendingFrom = $state("");
+  let pendingTo = $state("");
+  let restoredFilters = $state(false);
+  let artistMbid = $state("");
+  let artistName = $state("");
+  let albumMbid = $state("");
+  let albumName = $state("");
+  let trackId = $state("");
+  let trackName = $state("");
+  let page = $derived(data.page || 1);
+  // Re-sync the filters from the page data. Like the old `$:` block this
+  // also re-runs when range/dateFrom/dateTo/showRangeMenu change, which
+  // resets the pending range whenever the range menu closes.
+  $effect.pre(() => {
+    if (data) {
+      scope = data.scope || "mine";
+      source = data.source || "all";
+      range = data.range || "last7";
+      dateFrom = data.dateFrom;
+      dateTo = data.dateTo;
+      artistMbid = data.artistMbid || "";
+      artistName = data.artistName || "";
+      albumMbid = data.albumMbid || "";
+      albumName = data.albumName || "";
+      trackId = data.trackId || "";
+      trackName = data.trackName || "";
+      if (!showRangeMenu) {
+        pendingRange = range;
+        pendingFrom = dateFrom;
+        pendingTo = dateTo;
+      }
+    }
+  });
+  let hasNextPage = $derived(data.history.length === 20); // Assuming limit is 20
+  let dailyMax = $derived(Math.max(
     ...(data.stats.daily?.map((d) => Number(d.plays) || 0) || [1]),
     1,
-  );
+  ));
 
   function getRangeDaysCount() {
     if (!dateFrom || !dateTo) return 0;
@@ -233,7 +244,7 @@
     }));
   }
 
-  $: chartRows = getChartRows(data.stats.daily, dateFrom, dateTo);
+  let chartRows = $derived(getChartRows(data.stats.daily, dateFrom, dateTo));
 
   function formatTime(seconds: number) {
     if (!seconds) return "—";
@@ -669,9 +680,11 @@
     };
   }
 
-  $: if ($currentUser && !restoredFilters) {
-    restoreFilters();
-  }
+  $effect(() => {
+    if ($currentUser && !restoredFilters) {
+      untrack(restoreFilters);
+    }
+  });
 
   function nextPage() {
     if (!hasNextPage) return;
@@ -702,7 +715,7 @@
   }
 </script>
 
-<svelte:window on:click={handleScopeWindowClick} />
+<svelte:window onclick={handleScopeWindowClick} />
 
 <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
   <div class="absolute inset-0 bg-surface-1"></div>
@@ -725,7 +738,7 @@
             {artistName || artistMbid}
             <button
               class="text-muted hover:text-default transition-colors"
-              on:click={clearArtistFilter}
+              onclick={clearArtistFilter}
               aria-label="Clear artist filter"
               title="Clear artist filter"
             >
@@ -743,7 +756,7 @@
             {albumName || albumMbid}
             <button
               class="text-muted hover:text-default transition-colors"
-              on:click={clearAlbumFilter}
+              onclick={clearAlbumFilter}
               aria-label="Clear album filter"
               title="Clear album filter"
             >
@@ -761,7 +774,7 @@
             {trackName || trackId}
             <button
               class="text-muted hover:text-default transition-colors"
-              on:click={clearTrackFilter}
+              onclick={clearTrackFilter}
               aria-label="Clear track filter"
               title="Clear track filter"
             >
@@ -775,7 +788,7 @@
       <div class="relative" bind:this={scopeMenuContainer}>
         <button
           class="px-4 py-2 text-sm font-normal text-muted hover:text-default transition-all border-b-2 border-transparent hover:border-accent min-w-[200px] justify-between flex items-center gap-2"
-          on:click={() => {
+          onclick={() => {
             showScopeMenu = !showScopeMenu;
           }}
           aria-label="Select History Scope"
@@ -807,7 +820,7 @@
                 'mine'
                   ? 'text-default border-accent'
                   : ''}"
-                on:click={() => {
+                onclick={() => {
                   switchScope("mine");
                   showScopeMenu = false;
                 }}
@@ -834,7 +847,7 @@
                 'all'
                   ? 'text-default border-accent'
                   : ''}"
-                on:click={() => {
+                onclick={() => {
                   switchScope("all");
                   showScopeMenu = false;
                 }}
@@ -864,7 +877,7 @@
       <div class="relative" bind:this={sourceMenuContainer}>
         <button
           class="px-4 py-2 text-sm font-normal text-muted hover:text-default transition-all border-b-2 border-transparent hover:border-accent min-w-[200px] justify-between flex items-center gap-2"
-          on:click={() => {
+          onclick={() => {
             showSourceMenu = !showSourceMenu;
           }}
           aria-label="Select History Source"
@@ -902,7 +915,7 @@
                 'all'
                   ? 'text-default border-accent'
                   : ''}"
-                on:click={() => {
+                onclick={() => {
                   switchSource("all");
                   showSourceMenu = false;
                 }}
@@ -929,7 +942,7 @@
                 'local'
                   ? 'text-default border-accent'
                   : ''}"
-                on:click={() => {
+                onclick={() => {
                   switchSource("local");
                   showSourceMenu = false;
                 }}
@@ -956,7 +969,7 @@
                 'lastfm'
                   ? 'text-default border-accent'
                   : ''}"
-                on:click={() => {
+                onclick={() => {
                   switchSource("lastfm");
                   showSourceMenu = false;
                 }}
@@ -983,7 +996,7 @@
                 'listenbrainz'
                   ? 'text-default border-accent'
                   : ''}"
-                on:click={() => {
+                onclick={() => {
                   switchSource("listenbrainz");
                   showSourceMenu = false;
                 }}
@@ -1013,7 +1026,7 @@
       <div class="relative" bind:this={rangeMenuContainer}>
         <button
           class="px-4 py-2 text-sm font-normal text-muted hover:text-default transition-all border-b-2 border-transparent hover:border-accent min-w-[200px] justify-between flex items-center gap-2"
-          on:click={() => {
+          onclick={() => {
             pendingRange = range;
             pendingFrom = dateFrom;
             pendingTo = dateTo;
@@ -1097,7 +1110,7 @@
                     type="date"
                     class="w-full bg-transparent text-default border border-subtle rounded-md px-3 py-2"
                     value={pendingFrom}
-                    on:change={updatePendingFrom}
+                    onchange={updatePendingFrom}
                   />
                 </div>
                 <div class="space-y-1">
@@ -1108,7 +1121,7 @@
                     type="date"
                     class="w-full bg-transparent text-default border border-subtle rounded-md px-3 py-2"
                     value={pendingTo}
-                    on:change={updatePendingTo}
+                    onchange={updatePendingTo}
                   />
                 </div>
               </div>
@@ -1155,7 +1168,7 @@
         <select
           class="w-full rounded-xl border border-subtle bg-surface-2 px-3 py-3 text-sm text-default"
           bind:value={scope}
-          on:change={(e) =>
+          onchange={(e) =>
             switchScope((e.currentTarget as HTMLSelectElement).value)}
         >
           <option value="mine">My History</option>
@@ -1170,7 +1183,7 @@
         <select
           class="w-full rounded-xl border border-subtle bg-surface-2 px-3 py-3 text-sm text-default"
           bind:value={source}
-          on:change={(e) =>
+          onchange={(e) =>
             switchSource((e.currentTarget as HTMLSelectElement).value)}
         >
           <option value="all">All Sources</option>
@@ -1189,7 +1202,7 @@
             {getRangeLabel(data.range, data.dateFrom, data.dateTo)}
           </div>
         </div>
-        <button class="btn btn-outline btn-sm" on:click={() => refreshAll()} title="Refresh History">
+        <button class="btn btn-outline btn-sm" onclick={() => refreshAll()} title="Refresh History">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -1215,7 +1228,7 @@
                 ? "border border-accent/40 bg-accent/15 text-default"
                 : "border border-subtle bg-surface-3/50 text-muted hover:text-default"
             }`}
-            on:click={() => {
+            onclick={() => {
               if (option.value === "custom") {
                 pendingRange = "custom";
               } else {
@@ -1234,15 +1247,15 @@
             type="date"
             class="w-full rounded-xl border border-subtle bg-transparent px-3 py-3 text-sm text-default"
             value={pendingFrom}
-            on:change={updatePendingFrom}
+            onchange={updatePendingFrom}
           />
           <input
             type="date"
             class="w-full rounded-xl border border-subtle bg-transparent px-3 py-3 text-sm text-default"
             value={pendingTo}
-            on:change={updatePendingTo}
+            onchange={updatePendingTo}
           />
-          <button class="btn btn-primary btn-sm justify-start" on:click={applyRange}>
+          <button class="btn btn-primary btn-sm justify-start" onclick={applyRange}>
             Apply custom range
           </button>
         </div>
@@ -1422,7 +1435,7 @@
                   : "/assets/logo.png"}
                 alt="Art"
                 class="h-full w-full object-cover"
-                on:error={handleImageError}
+                onerror={handleImageError}
               />
               <div
                 class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
@@ -1456,8 +1469,7 @@
                 <a
                   href={`/artist/${encodeURIComponent(entry.track.artist)}`}
                   class="hover:text-default hover:underline"
-                  on:click|preventDefault|stopPropagation={() =>
-                    goto(`/artist/${encodeURIComponent(entry.track.artist)}`)}
+                  onclick={(e) => { e.stopPropagation(); e.preventDefault(); goto(`/artist/${encodeURIComponent(entry.track.artist)}`); }}
                 >
                   {entry.track.artist}
                 </a>
@@ -1468,7 +1480,9 @@
                       ? `/album/${entry.track.mb_release_id}`
                       : "#"}
                     class="hover:text-default hover:underline"
-                    on:click|preventDefault|stopPropagation={() => {
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
                       if (entry.track.mb_release_id) {
                         goto(`/album/${entry.track.mb_release_id}`);
                       }
@@ -1568,7 +1582,7 @@
       <button
         class="px-4 py-2 text-sm font-medium rounded-lg hover:bg-surface-3 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         disabled={page <= 1}
-        on:click={prevPage}
+        onclick={prevPage}
       >
         Previous
       </button>
@@ -1576,7 +1590,7 @@
       <button
         class="px-4 py-2 text-sm font-medium rounded-lg hover:bg-surface-3 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         disabled={!hasNextPage}
-        on:click={nextPage}
+        onclick={nextPage}
       >
         Next
       </button>
