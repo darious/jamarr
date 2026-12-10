@@ -259,6 +259,12 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   (no `svelte.config.js`). `$app/stores` is gone — import `page` from
   `$app/state` (an object, not a store: `page.url`, not `$page.url`).
   `strict: false` in `web/tsconfig.json` is deliberate (TS 6 defaults it on).
+- Web components are runes-only: `dynamicCompileOptions` in `web/vite.config.ts`
+  forces `runes: true` under `src/` (build fails on `$:`/`export let`), and
+  `src/runes-mode.test.ts` fails on any runes-mode compiler warning (`on:`,
+  `<slot>`, …) since svelte-check skips that hook. Component tests are
+  `*.svelte.test.ts` (vitest compiles Svelte; `$app/navigation` is a stub in
+  `src/test-stubs/`). Stores in `$lib/stores` stay Svelte stores.
 - `android/test.sh` probes for the SDK (`~/Android/Sdk`, then `/opt/android-sdk`) and
   for a JDK (`~/Android/jdk`, then the usual `/usr/lib/jvm` LTS paths) when
   `ANDROID_HOME`/`JAVA_HOME` are unset, so it runs bare; it caps gradle/kotlin heaps
