@@ -39,6 +39,7 @@ dev = [
     "pytest-asyncio",
     "httpx",
     "ruff",
+    "ty>=1.4.0",
 ]
 docs = [
     "mkdocs-material",
