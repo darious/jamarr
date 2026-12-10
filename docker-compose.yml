@@ -11,7 +11,7 @@
 # which adds the build.
 services:
   jamarr_db:
-    image: postgres:18.1-alpine
+    image: postgres:18.7-alpine
     container_name: jamarr_db
     restart: unless-stopped
     ports:

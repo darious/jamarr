@@ -34,7 +34,7 @@ DEFAULT_WORKDIR = Path(
     os.environ.get("MATCH_EVAL_DIR", Path.home() / ".cache" / "jamarr" / "match-eval")
 )
 CONTAINER = "jamarr_match_eval"
-IMAGE = "postgres:18.1-alpine"  # same as docker-compose.yml
+IMAGE = "postgres:18.7-alpine"  # same as docker-compose.yml
 PORT = int(os.environ.get("MATCH_EVAL_PORT", "8115"))
 PG_USER = "jamarr"
 PG_PASS = "match_eval"

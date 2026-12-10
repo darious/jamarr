@@ -9,7 +9,7 @@ RUN npx svelte-kit sync
 RUN npm run build
 
 # Stage 2: Runtime
-FROM python:3.14.2-slim
+FROM python:3.14.11-slim
 WORKDIR /app
 
 # The version comes from the git tag that triggered the build (publish_docker.yml
@@ -23,8 +23,9 @@ ENV JAMARR_VERSION=$JAMARR_VERSION
 # write one, and without it browsers seek by estimation and stall on the jump.
 RUN apt-get update && apt-get install -y ffmpeg flac && rm -rf /var/lib/apt/lists/*
 
-# Install uv for dependency management
-RUN pip install --no-cache-dir uv
+# Install uv for dependency management (pinned; /bin is on PATH, so `uv run`
+# still works for one-off commands inside the container)
+COPY --from=ghcr.io/astral-sh/uv:0.13.14 /uv /uvx /bin/
 
 # Install Python dependencies with uv
 COPY pyproject.toml uv.lock ./
@@ -44,5 +45,6 @@ COPY --from=frontend-builder /app/web/build ./web/build
 # Expose port
 EXPOSE 8111
 
-# Command to run (host 0.0.0.0 is crucial for docker)
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8111", "--loop", "asyncio"]
+# Command to run (host 0.0.0.0 is crucial for docker). The venv's bin is on
+# PATH, so uvicorn runs directly, skipping `uv run`'s sync check at startup.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8111", "--loop", "asyncio"]
