@@ -1,10 +1,25 @@
 <script lang="ts">
-    export let onClick: ((e: MouseEvent) => void | Promise<void>) | undefined =
-        undefined;
-    export let variant: "default" | "danger" = "default";
-    export let disabled: boolean = false;
-    export let title: string = "";
-    export let className: string = "";
+    import type { Snippet } from "svelte";
+
+    interface Props {
+        onClick?: ((e: MouseEvent) => void | Promise<void>) | undefined;
+        variant?: "default" | "danger";
+        disabled?: boolean;
+        title?: string;
+        className?: string;
+        children?: Snippet;
+        [key: string]: any
+    }
+
+    let {
+        onClick = undefined,
+        variant = "default",
+        disabled = false,
+        title = "",
+        className = "",
+        children,
+        ...rest
+    }: Props = $props();
 
     function handleClick(e: MouseEvent) {
         if (disabled) return;
@@ -26,9 +41,9 @@
     class="font-medium px-2 py-0.5 rounded-sm transition-colors {variantClasses[
         variant
     ]} {disabled ? 'opacity-50 cursor-not-allowed' : ''} {className}"
-    on:click={handleClick}
+    onclick={handleClick}
     {title}
-    {...$$restProps}
+    {...rest}
 >
-    <slot />
+    {@render children?.()}
 </button>

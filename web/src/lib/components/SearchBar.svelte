@@ -30,19 +30,28 @@
         }[];
     }
 
-    export let mobile = false;
-    export let autoFocus = false;
-    export let className = "";
-    export let onClose: (() => void) | undefined = undefined;
+    interface Props {
+        mobile?: boolean;
+        autoFocus?: boolean;
+        className?: string;
+        onClose?: (() => void) | undefined;
+    }
 
-    let query = "";
-    let results: SearchResponse | null = null;
+    let {
+        mobile = false,
+        autoFocus = false,
+        className = "",
+        onClose = undefined
+    }: Props = $props();
+
+    let query = $state("");
+    let results: SearchResponse | null = $state(null);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let inputElement: HTMLInputElement;
-    let showResults = false;
+    let inputElement: HTMLInputElement | undefined = $state();
+    let showResults = $state(false);
 
-    let showPlaylistModal = false;
-    let selectedTrackIds: number[] = [];
+    let showPlaylistModal = $state(false);
+    let selectedTrackIds: number[] = $state([]);
 
     const openPlaylistModal = (trackId: number, e: MouseEvent) => {
         e.stopPropagation();
@@ -158,10 +167,10 @@
                     : "rounded-full py-1.5 pl-9 pr-10"
             }`}
             bind:value={query}
-            on:input={handleInput}
-            on:blur={handleBlur}
-            on:focus={handleFocus}
-            on:keydown={handleKeyDown}
+            oninput={handleInput}
+            onblur={handleBlur}
+            onfocus={handleFocus}
+            onkeydown={handleKeyDown}
         />
         {#if query}
             <button
@@ -169,7 +178,7 @@
                     mobile ? "right-12" : "right-3"
                 }`}
                 aria-label="Clear search"
-                on:click={clearSearch}
+                onclick={clearSearch}
             >
                 <svg
                     class="h-4 w-4"
@@ -190,7 +199,7 @@
             <button
                 class="absolute right-3 text-xs font-medium uppercase tracking-wide text-white/60 hover:text-white"
                 aria-label="Close search"
-                on:click={closeSearch}
+                onclick={closeSearch}
             >
                 Close
             </button>
@@ -217,7 +226,7 @@
                             class={`flex w-full items-center gap-3 rounded-lg text-left transition-colors hover:bg-white/10 ${
                                 mobile ? "px-3 py-3" : "px-2 py-2"
                             }`}
-                            on:click={() => navigateToArtist(artist.name, artist.mbid)}
+                            onclick={() => navigateToArtist(artist.name, artist.mbid)}
                         >
                             {#if artist.art_sha1}
                                 <img
@@ -256,8 +265,8 @@
                             class={`flex w-full cursor-pointer items-center gap-3 rounded-lg text-left transition-colors hover:bg-white/10 ${
                                 mobile ? "px-3 py-3" : "px-2 py-2"
                             }`}
-                            on:click={() => navigateToAlbum(album.title, album.artist, album.mbid)}
-                            on:keydown={(e) => {
+                            onclick={() => navigateToAlbum(album.title, album.artist, album.mbid)}
+                            onkeydown={(e) => {
                                 if (e.key === "Enter" || e.key === " ") {
                                     navigateToAlbum(album.title, album.artist, album.mbid);
                                 }
@@ -293,7 +302,7 @@
                                 <button
                                     type="button"
                                     class="block w-full truncate text-left text-xs text-white/60 hover:text-white hover:underline"
-                                    on:click|stopPropagation={() => navigateToArtist(album.artist)}
+                                    onclick={(e) => { e.stopPropagation(); navigateToArtist(album.artist); }}
                                 >
                                     {album.artist}
                                 </button>
@@ -315,8 +324,8 @@
                             class={`group flex w-full cursor-pointer items-center gap-3 rounded-lg text-left transition-colors hover:bg-white/10 ${
                                 mobile ? "px-3 py-3" : "px-2 py-2"
                             }`}
-                            on:click={() => navigateToAlbum(track.album, track.artist, track.mb_release_id)}
-                            on:keydown={(e) =>
+                            onclick={() => navigateToAlbum(track.album, track.artist, track.mb_release_id)}
+                            onkeydown={(e) =>
                                 e.key === "Enter" &&
                                 navigateToAlbum(track.album, track.artist, track.mb_release_id)}
                         >
@@ -351,15 +360,14 @@
                                 <div class="flex items-center gap-1 truncate text-xs text-white/60">
                                     <button
                                         class="truncate hover:text-white hover:underline"
-                                        on:click|stopPropagation={() => navigateToArtist(track.artist)}
+                                        onclick={(e) => { e.stopPropagation(); navigateToArtist(track.artist); }}
                                     >
                                         {track.artist}
                                     </button>
                                     <span>•</span>
                                     <button
                                         class="truncate hover:text-white hover:underline"
-                                        on:click|stopPropagation={() =>
-                                            navigateToAlbum(track.album, track.artist, track.mb_release_id)}
+                                        onclick={(e) => { e.stopPropagation(); navigateToAlbum(track.album, track.artist, track.mb_release_id); }}
                                     >
                                         {track.album}
                                     </button>

@@ -47,7 +47,7 @@
     playButtonAction,
     silenceLocalAudio,
   } from "$lib/renderer-utils";
-  import { onMount, onDestroy } from "svelte";
+  import { onMount, onDestroy, untrack } from "svelte";
 
   // Two audio elements so we can pre-arm the next track while the current
   // one is playing. On `ended`, we synchronously call .play() on the
@@ -55,25 +55,27 @@
   // context Chrome Android requires to start new audio while the screen
   // is locked. A single element forces a new src + play() call after
   // activation has expired, which silently rejects.
-  let audioA: HTMLAudioElement;
-  let audioB: HTMLAudioElement;
-  let activeIsA = true;
+  let audioA: HTMLAudioElement | undefined = $state();
+  let audioB: HTMLAudioElement | undefined = $state();
+  let activeIsA = $state(true);
   // `audio` always points to the currently playing element. All legacy
   // code below continues to act on `audio`, unchanged.
-  $: audio = activeIsA ? audioA : audioB;
-  $: standbyAudio = activeIsA ? audioB : audioA;
+  let audio = $derived(activeIsA ? audioA : audioB);
+  let standbyAudio = $derived(activeIsA ? audioB : audioA);
   let armedTrackId: number | null = null;
   let armingInFlight = false;
-  let isPlaying = false;
-  let currentTrack: any = null;
-  let progress = 0;
-  let duration = 0;
-  let volume = 1;
+  // Subscribe to store
+  let currentTrack: any = $derived($playerState.queue[$playerState.current_index]);
+  // Follows the store; handlers override it optimistically until the next
+  // store update.
+  let isPlaying = $derived($playerState.is_playing);
+  let progress = $state(0);
+  let duration = $state(0);
+  let volume = $state(1);
   let hasLoggedCurrentTrack = false; // Track if we've logged this track to history
   let lastLoggedTrackId: number | null = null; // Track the last logged track ID
   let hasAttemptedAutoResume = false; // Track if we've already tried to auto-resume
-  let showQueue = false;
-  let activeRenderer: any = null;
+  let showQueue = $state(false);
   let activeQuality = "original";
   let downgradeInFlight = false;
   let stallEvents: number[] = [];
@@ -220,32 +222,34 @@
     );
   }
 
-  // Subscribe to store
-  $: currentTrack = $playerState.queue[$playerState.current_index];
   // Only remote renderers get a server-side output plan; hide it locally.
-  $: remotePlan = $playerState.renderer.startsWith("local") ? null : $playerState.output_plan;
-  $: isPlaying = $playerState.is_playing;
+  let remotePlan = $derived($playerState.renderer.startsWith("local") ? null : $playerState.output_plan);
   // Renderers that can't pause or seek: the play button
   // becomes "stop" (play restarts the track) and the progress bar is read-only.
-  $: canSeek = $rendererControls.canSeek;
-  $: playAction = playButtonAction(isPlaying, $rendererControls);
-  $: playButtonLabel = PLAY_BUTTON_LABELS[playAction];
-  $: if (currentTrack) {
-    duration = effectiveDuration(audio);
-  }
-  $: activeRenderer = $playerState.renderers.find(
-    (r) => r.udn === $playerState.renderer,
+  let canSeek = $derived($rendererControls.canSeek);
+  let playAction = $derived(playButtonAction(isPlaying, $rendererControls));
+  let playButtonLabel = $derived(PLAY_BUTTON_LABELS[playAction]);
+  $effect.pre(() => {
+    if (currentTrack) {
+      duration = effectiveDuration(audio);
+    }
+  });
+  let activeRenderer: any = $derived(
+    $playerState.renderers.find((r) => r.udn === $playerState.renderer),
   );
 
-  // Sync volume from store if provided
-  $: if ($playerState.volume !== null && $playerState.volume !== undefined) {
-    // Avoid jitter if we are dragging (maybe check drift?)
-    // API volume is 0-100, local volume is 0.0-1.0
-    const newVol = $playerState.volume / 100;
-    if (Math.abs(volume - newVol) > 0.05) {
-      volume = newVol;
+  // Sync volume from store if provided. Pre-effect: runs before the DOM
+  // update, so bind:volume pushes the synced value to the element.
+  $effect.pre(() => {
+    if ($playerState.volume !== null && $playerState.volume !== undefined) {
+      // Avoid jitter if we are dragging (maybe check drift?)
+      // API volume is 0-100, local volume is 0.0-1.0
+      const newVol = $playerState.volume / 100;
+      if (Math.abs(volume - newVol) > 0.05) {
+        volume = newVol;
+      }
     }
-  }
+  });
 
   // Sync local volume TO store (for initial load / browser restore)
   // We check if we are local renderer, and if store is out of sync
@@ -283,13 +287,16 @@
   // tick (~250ms in Chrome) plus small clock jitter.
   const PRE_EMPTIVE_SWAP_LEAD_SECONDS = 0.5;
 
-  // Reset logged flag when track ID actually changes
-  $: if (currentTrack && currentTrack.id !== lastLoggedTrackId) {
-    hasLoggedCurrentTrack = false;
-    lastLoggedTrackId = currentTrack.id;
-    lastUpdateTime = 0; // Reset progress reporting timer
-    preEmptiveSwapDone = false;
-  }
+  // Reset logged flag when track ID actually changes. Pre-effect so the
+  // flags are reset before any media event of the new track is handled.
+  $effect.pre(() => {
+    if (currentTrack && currentTrack.id !== lastLoggedTrackId) {
+      hasLoggedCurrentTrack = false;
+      lastLoggedTrackId = currentTrack.id;
+      lastUpdateTime = 0; // Reset progress reporting timer
+      preEmptiveSwapDone = false;
+    }
+  });
 
   // Register OS media session action handlers eagerly, BEFORE the
   // reactive metadata block below runs. Android Chrome uses the set
@@ -343,21 +350,27 @@
   // Keep OS media session in sync with current track.
   // On Android/iOS this is what prevents background throttling from killing
   // the "ended -> next track" handler when the screen locks.
-  $: setMediaSessionMetadata(currentTrack);
-  $: setMediaSessionPlaybackState(isPlaying, !!currentTrack);
+  $effect.pre(() => {
+    setMediaSessionMetadata(currentTrack);
+  });
+  $effect.pre(() => {
+    setMediaSessionPlaybackState(isPlaying, !!currentTrack);
+  });
 
   let lastPositionReportAt = 0;
 
   // Keep volume in lockstep on both audio elements (bind:volume only
   // fires on audioA). Without this the pre-armed track plays at default
   // volume after a swap.
-  $: if (audioB && typeof volume === "number" && !isNaN(volume)) {
-    try {
-      audioB.volume = volume;
-    } catch {
-      /* ignore */
+  $effect(() => {
+    if (audioB && typeof volume === "number" && !isNaN(volume)) {
+      try {
+        audioB.volume = volume;
+      } catch {
+        /* ignore */
+      }
     }
-  }
+  });
 
   // Pre-arm: load the next track's stream URL into the standby audio
   // element so that when the current track ends, we only need to call
@@ -420,16 +433,18 @@
 
   // Re-arm whenever the current track, queue, or repeat mode changes.
   let lastArmedForTrackId: number | null = null;
-  $: if (
-    currentTrack &&
-    (currentTrack.id !== lastArmedForTrackId ||
-      $playerState.repeatMode !== undefined)
-  ) {
-    lastArmedForTrackId = currentTrack.id;
-    // Debounce via microtask so reactive storms (reorder, play, etc.)
-    // only trigger one armNext call.
-    void Promise.resolve().then(() => armNextTrack());
-  }
+  $effect.pre(() => {
+    if (
+      currentTrack &&
+      (currentTrack.id !== lastArmedForTrackId ||
+        $playerState.repeatMode !== undefined)
+    ) {
+      lastArmedForTrackId = currentTrack.id;
+      // Debounce via microtask so reactive storms (reorder, play, etc.)
+      // only trigger one armNext call.
+      void Promise.resolve().then(() => armNextTrack());
+    }
+  });
 
   // Swap the currently active audio element with the pre-armed standby.
   // SYNC play() must happen before any await so the browser keeps the
@@ -582,23 +597,27 @@
   }
 
   // Auto-resume playback when queue is loaded (reactive)
-  $: if (
-    !hasAttemptedAutoResume &&
-    $playerState.queue.length > 0 &&
-    $playerState.current_index >= 0 &&
-    currentTrack
-  ) {
+  $effect.pre(() => {
+    if (
+      !hasAttemptedAutoResume &&
+      $playerState.queue.length > 0 &&
+      $playerState.current_index >= 0 &&
+      currentTrack
+    ) {
 
-    hasAttemptedAutoResume = true;
-    // Trigger the play-local event to resume ONLY if local
-    if ($playerState.renderer.startsWith("local")) {
-      window.dispatchEvent(
-        new CustomEvent("jamarr:play-local", { detail: currentTrack }),
-      );
-    } else {
-
+      hasAttemptedAutoResume = true;
+      // Trigger the play-local event to resume ONLY if local. The listener
+      // runs synchronously; untrack keeps its reads out of this effect.
+      if ($playerState.renderer.startsWith("local")) {
+        const track = currentTrack;
+        untrack(() =>
+          window.dispatchEvent(
+            new CustomEvent("jamarr:play-local", { detail: track }),
+          ),
+        );
+      }
     }
-  }
+  });
 
   function handleSeek(e: MouseEvent & { currentTarget: HTMLDivElement }) {
     if (!canSeek) return;
@@ -1051,16 +1070,20 @@
 
   // A remote renderer plays the queue now: the browser must stop, or its
   // own position and track end keep driving the player bar.
-  $: if (!isLocalRenderer($playerState.renderer)) {
-    silenceLocalAudio([audioA, audioB]);
-  }
-
-  $: if ($playerState.queue.length === 0 && audio) {
-    if (!audio.paused) {
-      audio.pause();
+  $effect(() => {
+    if (!isLocalRenderer($playerState.renderer)) {
+      silenceLocalAudio([audioA, audioB]);
     }
-    audio.currentTime = 0;
-  }
+  });
+
+  $effect(() => {
+    if ($playerState.queue.length === 0 && audio) {
+      if (!audio.paused) {
+        audio.pause();
+      }
+      audio.currentTime = 0;
+    }
+  });
 
   function handleImageError(e: Event) {
     const img = e.currentTarget as HTMLImageElement;
@@ -1073,7 +1096,7 @@
     load_failed: "The device couldn't play this track.",
   };
 
-  $: stoppedMessage = STOPPED_MESSAGES[$playerState.stopped_reason ?? ""] ?? null;
+  let stoppedMessage = $derived(STOPPED_MESSAGES[$playerState.stopped_reason ?? ""] ?? null);
 </script>
 
 <div
@@ -1108,7 +1131,7 @@
         <button
           class="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-surface-3"
           aria-label="Open queue"
-          on:click={toggleQueue}
+          onclick={toggleQueue}
         >
           <img
             src={currentTrack.art_sha1
@@ -1116,7 +1139,7 @@
               : "/assets/logo.png"}
             alt="Art"
             class="h-full w-full object-cover"
-            on:error={handleImageError}
+            onerror={handleImageError}
           />
         </button>
         <div class="min-w-0 flex-1">
@@ -1167,7 +1190,7 @@
       <button
         class="btn btn-outline btn-sm flex-shrink-0"
         title="Queue"
-        on:click={toggleQueue}
+        onclick={toggleQueue}
       >
         <svg
           class="h-5 w-5"
@@ -1190,7 +1213,7 @@
         <button
           class="btn btn-outline btn-sm"
           aria-label="Previous track"
-          on:click={previous}
+          onclick={previous}
         >
           <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
             <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
@@ -1199,7 +1222,7 @@
 
         <button
           class="btn btn-primary"
-          on:click={togglePlay}
+          onclick={togglePlay}
           aria-label={playButtonLabel}
           title={playButtonLabel}
         >
@@ -1219,7 +1242,7 @@
         <button
           class="btn btn-outline btn-sm"
           aria-label="Next track"
-          on:click={next}
+          onclick={next}
         >
           <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
             <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
@@ -1232,7 +1255,7 @@
           class="btn btn-outline btn-sm {$playerState.repeatMode !== 'off'
             ? 'border-accent bg-accent/10 text-accent'
             : ''}"
-          on:click={toggleRepeat}
+          onclick={toggleRepeat}
           title="Repeat: {$playerState.repeatMode}"
         >
           <svg
@@ -1260,7 +1283,7 @@
 
         <button
           class="btn btn-outline btn-sm"
-          on:click={shuffleQueue}
+          onclick={shuffleQueue}
           title="Shuffle Queue"
         >
           <svg
@@ -1281,7 +1304,7 @@
         <button
           class="btn btn-outline btn-sm"
           title="Now Playing"
-          on:click={toggleNowPlaying}
+          onclick={toggleNowPlaying}
         >
           <svg
             class="h-5 w-5"
@@ -1304,8 +1327,8 @@
       <span class="w-9 text-left">{formatTime(progress)}</span>
       <div
         class="relative h-4 flex-1 {canSeek ? 'cursor-pointer' : 'cursor-default'}"
-        on:click={handleSeek}
-        on:keydown={handleSeekKeyDown}
+        onclick={handleSeek}
+        onkeydown={handleSeekKeyDown}
         role="slider"
         aria-valuenow={progress}
         aria-valuemin={0}
@@ -1338,11 +1361,11 @@
               : "/assets/logo.png"}
             alt="Art"
             class="h-full w-full object-cover"
-            on:error={handleImageError}
+            onerror={handleImageError}
           />
           <button
             class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-            on:click={toggleQueue}
+            onclick={toggleQueue}
           >
             <!-- Overlay remains dark on artwork -->
             <div
@@ -1425,7 +1448,7 @@
         <button
           class="btn btn-outline btn-sm"
           aria-label="Previous track"
-          on:click={previous}
+          onclick={previous}
         >
           <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"
             ><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg
@@ -1434,7 +1457,7 @@
 
         <button
           class="btn btn-primary"
-          on:click={togglePlay}
+          onclick={togglePlay}
           aria-label={playButtonLabel}
           title={playButtonLabel}
         >
@@ -1454,7 +1477,7 @@
         <button
           class="btn btn-outline btn-sm"
           aria-label="Next track"
-          on:click={next}
+          onclick={next}
         >
           <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"
             ><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg
@@ -1465,10 +1488,10 @@
       <!-- Progress -->
       <div class="flex items-center gap-2 w-full max-w-md text-xs text-muted">
         <span>{formatTime(progress)}</span>
-        <!-- svelte-ignore a11y-click-events-have-key-events -->
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
           class="relative w-full h-4 flex items-center group {canSeek ? 'cursor-pointer' : 'cursor-default'}"
-          on:click={handleSeek}
+          onclick={handleSeek}
           role="slider"
           aria-valuenow={progress}
           aria-valuemin={0}
@@ -1504,7 +1527,7 @@
           class="btn btn-outline btn-sm {$playerState.repeatMode !== 'off'
             ? 'border-accent bg-accent/10 text-accent'
             : ''}"
-          on:click={toggleRepeat}
+          onclick={toggleRepeat}
           title="Repeat: {$playerState.repeatMode}"
         >
           {#if $playerState.repeatMode === "one"}
@@ -1543,7 +1566,7 @@
 
         <button
           class="btn btn-outline btn-sm"
-          on:click={shuffleQueue}
+          onclick={shuffleQueue}
           title="Shuffle Queue"
         >
           <svg
@@ -1567,7 +1590,7 @@
             src={getRendererIcon(activeRenderer)}
             alt=""
             loading="lazy"
-            on:error={(e) => {
+            onerror={(e) => {
               (e.currentTarget as HTMLImageElement).src =
                 getRendererFallback(activeRenderer);
             }}
@@ -1579,7 +1602,7 @@
               class="btn btn-outline btn-sm {$playerState.muted
                 ? 'border-accent bg-accent/10 text-accent'
                 : ''}"
-              on:click={() => setMuted(!$playerState.muted)}
+              onclick={() => setMuted(!$playerState.muted)}
               title={$playerState.muted ? "Unmute device" : "Mute device"}
               aria-label={$playerState.muted ? "Unmute device" : "Mute device"}
               aria-pressed={$playerState.muted === true}
@@ -1621,7 +1644,7 @@
       <button
         class="btn btn-outline btn-sm"
         title="Now Playing"
-        on:click={toggleNowPlaying}
+        onclick={toggleNowPlaying}
       >
         <svg
           class="h-5 w-5"
@@ -1639,7 +1662,7 @@
       <button
         class="btn btn-outline btn-sm"
         title="Queue"
-        on:click={toggleQueue}
+        onclick={toggleQueue}
       >
         <svg
           class="h-5 w-6"
@@ -1663,8 +1686,8 @@
 
 <QueueDrawer
   visible={showQueue}
-  on:close={closeQueue}
-  on:clear={clearAndStopQueue}
+  onclose={closeQueue}
+  onclear={clearAndStopQueue}
 />
 
 <NowPlayingOverlay />

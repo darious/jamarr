@@ -1,12 +1,25 @@
 <script lang="ts">
-    export let variant: "primary" | "outline" | "ghost" = "outline";
-    export let title: string = "";
-    export let onClick: ((e: MouseEvent) => void | Promise<void>) | undefined =
-        undefined;
-    export let size: "sm" | "md" = "md";
-    export let stopPropagation: boolean = false;
+    import type { Snippet } from "svelte";
 
-    export let className: string = "";
+    interface Props {
+        variant?: "primary" | "outline" | "ghost";
+        title?: string;
+        onClick?: ((e: MouseEvent) => void | Promise<void>) | undefined;
+        size?: "sm" | "md";
+        stopPropagation?: boolean;
+        className?: string;
+        children?: Snippet;
+    }
+
+    let {
+        variant = "outline",
+        title = "",
+        onClick = undefined,
+        size = "md",
+        stopPropagation = false,
+        className = "",
+        children
+    }: Props = $props();
 
     function handleClick(e: MouseEvent) {
         if (stopPropagation) {
@@ -21,8 +34,7 @@
         ? 'btn-sm'
         : ''} pointer-events-auto {className}"
     {title}
-    on:click={handleClick}
-    on:click
+    onclick={handleClick}
 >
-    <slot />
+    {@render children?.()}
 </button>

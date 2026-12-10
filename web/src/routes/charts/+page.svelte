@@ -425,5 +425,5 @@
 <ChartOverrideModal
   bind:visible={overrideModalVisible}
   entry={overrideEntry}
-  on:saved={() => refreshAll()}
+  onsaved={() => refreshAll()}
 />

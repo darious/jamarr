@@ -1,17 +1,28 @@
 <script lang="ts">
-    export let checked: boolean = false;
-    export let label: string = "";
-    export let className: string = "";
-    export let disabled: boolean = false;
+    interface Props {
+        checked?: boolean;
+        label?: string;
+        className?: string;
+        disabled?: boolean;
+        /** Called after `checked` has been toggled. */
+        onclick?: (e: MouseEvent) => void;
+        onchange?: (checked: boolean) => void;
+    }
 
-    import { createEventDispatcher } from "svelte";
-    const dispatch = createEventDispatcher();
+    let {
+        checked = $bindable(false),
+        label = "",
+        className = "",
+        disabled = false,
+        onclick,
+        onchange,
+    }: Props = $props();
 
     function toggle(e: MouseEvent) {
         if (!disabled) {
             checked = !checked;
-            dispatch("click", e);
-            dispatch("change", checked);
+            onclick?.(e);
+            onchange?.(checked);
         }
     }
 </script>
@@ -21,7 +32,7 @@
     class="group flex items-center gap-3 text-left w-full hover:bg-surface-2 p-2 -ml-2 rounded-lg transition-colors {className} {disabled
         ? 'opacity-50 cursor-not-allowed'
         : 'cursor-pointer'}"
-    on:click={toggle}
+    onclick={toggle}
     {disabled}
 >
     <div

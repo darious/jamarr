@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { createEventDispatcher } from "svelte";
+  interface Props {
+    items?: { label: string; value: string }[];
+    activeValue: string;
+    onchange?: (value: string) => void;
+  }
 
-  export let items: { label: string; value: string }[] = [];
-  export let activeValue: string;
-
-  const dispatch = createEventDispatcher<{ change: string }>();
+  let { items = [], activeValue = $bindable(), onchange }: Props = $props();
 
   function select(value: string) {
     activeValue = value;
-    dispatch("change", value);
+    onchange?.(value);
   }
 </script>
 
@@ -23,7 +24,7 @@
           ? "bg-accent/15 text-white shadow-[0_0_20px_var(--accent-glow)] border border-accent/30"
           : "text-white/60 hover:text-white/90 hover:bg-white/5"
       }`}
-      on:click={() => select(item.value)}
+      onclick={() => select(item.value)}
     >
       {item.label}
 

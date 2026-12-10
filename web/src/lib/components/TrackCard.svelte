@@ -4,80 +4,89 @@
     import ArtistLinks from "$components/ArtistLinks.svelte";
     import { getArtUrl } from "$lib/api";
 
-    // Core track data
-    export let track: {
-        id: number;
-        title: string;
-        duration_seconds?: number;
-        codec?: string;
-        bit_depth?: number;
-        sample_rate_hz?: number;
-        popularity?: number;
-        bitrate?: number;
-        art_sha1?: string;
-        plays?: number;
-    };
+    interface Props {
+        // Core track data
+        track: {
+            id: number;
+            title: string;
+            duration_seconds?: number;
+            codec?: string;
+            bit_depth?: number;
+            sample_rate_hz?: number;
+            popularity?: number;
+            bitrate?: number;
+            art_sha1?: string;
+            plays?: number;
+        };
+        // Optional metadata
+        artists?: { name: string; mbid?: string }[] | undefined;
+        artist?: { name: string; mbid?: string } | undefined;
+        album?:
+            | {
+                  name: string;
+                  mbid?: string;
+                  mb_release_id?: string;
+                  year?: string;
+              }
+            | undefined;
+        artwork?: { sha1?: string } | undefined;
+        // Display options
+        showIndex?: boolean;
+        index?: number | undefined;
+        showArtwork?: boolean;
+        showAlbum?: boolean;
+        showArtist?: boolean;
+        showYear?: boolean;
+        showTechDetails?: boolean;
+        showPopularity?: boolean;
+        showBitrate?: boolean;
+        // Actions
+        onPlay?: (() => void) | undefined;
+        onQueue?: (() => void) | undefined;
+        onAddToPlaylist?: (() => void) | undefined;
+        onRemove?: (() => void) | undefined;
+        onClick?: (() => void) | undefined;
+        onNavigate?: (() => void) | undefined;
+        // Drag and drop support
+        draggable?: boolean;
+        onDragStart?: ((e: DragEvent) => void) | undefined;
+        onDragOver?: ((e: DragEvent) => void) | undefined;
+        onDragEnd?: ((e: DragEvent) => void) | undefined;
+        isDragging?: boolean;
+        // Queue-specific
+        isCurrentlyPlaying?: boolean;
+        isPlaying?: boolean;
+    }
 
-    // Optional metadata
-    // Optional metadata
-    export let artists:
-        | {
-              name: string;
-              mbid?: string;
-          }[]
-        | undefined = undefined;
-
-    export let artist:
-        | {
-              name: string;
-              mbid?: string;
-          }
-        | undefined = undefined;
-
-    export let album:
-        | {
-              name: string;
-              mbid?: string;
-              mb_release_id?: string;
-              year?: string;
-          }
-        | undefined = undefined;
-
-    export let artwork:
-        | {
-              sha1?: string;
-          }
-        | undefined = undefined;
-
-    // Display options
-    export let showIndex: boolean = false;
-    export let index: number | undefined = undefined;
-    export let showArtwork: boolean = true;
-    export let showAlbum: boolean = true;
-    export let showArtist: boolean = true;
-    export let showYear: boolean = true;
-    export let showTechDetails: boolean = true;
-    export let showPopularity: boolean = false;
-    export let showBitrate: boolean = false;
-
-    // Actions
-    export let onPlay: (() => void) | undefined = undefined;
-    export let onQueue: (() => void) | undefined = undefined;
-    export let onAddToPlaylist: (() => void) | undefined = undefined;
-    export let onRemove: (() => void) | undefined = undefined;
-    export let onClick: (() => void) | undefined = undefined;
-    export let onNavigate: (() => void) | undefined = undefined;
-
-    // Drag and drop support
-    export let draggable: boolean = false;
-    export let onDragStart: ((e: DragEvent) => void) | undefined = undefined;
-    export let onDragOver: ((e: DragEvent) => void) | undefined = undefined;
-    export let onDragEnd: ((e: DragEvent) => void) | undefined = undefined;
-    export let isDragging: boolean = false;
-
-    // Queue-specific
-    export let isCurrentlyPlaying: boolean = false;
-    export let isPlaying: boolean = false;
+    let {
+        track,
+        artists = undefined,
+        artist = undefined,
+        album = undefined,
+        artwork = undefined,
+        showIndex = false,
+        index = undefined,
+        showArtwork = true,
+        showAlbum = true,
+        showArtist = true,
+        showYear = true,
+        showTechDetails = true,
+        showPopularity = false,
+        showBitrate = false,
+        onPlay = undefined,
+        onQueue = undefined,
+        onAddToPlaylist = undefined,
+        onRemove = undefined,
+        onClick = undefined,
+        onNavigate = undefined,
+        draggable = false,
+        onDragStart = undefined,
+        onDragOver = undefined,
+        onDragEnd = undefined,
+        isDragging = false,
+        isCurrentlyPlaying = false,
+        isPlaying = false
+    }: Props = $props();
 
     // Helper functions
     function formatDuration(seconds?: number): string {
@@ -112,14 +121,14 @@
         return "#";
     }
 
-    $: isDisabled = track.id <= 0;
-    $: gridCols = showIndex
+    let isDisabled = $derived(track.id <= 0);
+    let gridCols = $derived(showIndex
         ? "auto auto 1fr auto"
-        : "auto 1fr auto";
+        : "auto 1fr auto");
 
-    $: containerClass = `w-full grid items-center gap-2 px-2 py-2 rounded-xl hover:bg-surface-2 group transition-colors text-left border relative cursor-pointer sm:gap-4 sm:px-3
+    let containerClass = $derived(`w-full grid items-center gap-2 px-2 py-2 rounded-xl hover:bg-surface-2 group transition-colors text-left border relative cursor-pointer sm:gap-4 sm:px-3
         ${isCurrentlyPlaying ? "bg-accent/10 border-accent border-2 shadow-[0_0_20px_var(--accent-glow)]" : "border-transparent hover:border-subtle"}
-        ${isDragging ? "opacity-30 grayscale" : ""}`;
+        ${isDragging ? "opacity-30 grayscale" : ""}`);
 
     function handleClick() {
         if (onClick) {
@@ -140,11 +149,11 @@
     class={containerClass}
     style="grid-template-columns: {gridCols}"
     {draggable}
-    on:click={handleClick}
-    on:keydown={handleKeyDown}
-    on:dragstart={onDragStart}
-    on:dragover={onDragOver}
-    on:dragend={onDragEnd}
+    onclick={handleClick}
+    onkeydown={handleKeyDown}
+    ondragstart={onDragStart}
+    ondragover={onDragOver}
+    ondragend={onDragEnd}
     aria-current={isCurrentlyPlaying ? "true" : "false"}
 >
     {#if isCurrentlyPlaying}
@@ -190,7 +199,9 @@
         <a
             href={getAlbumUrl()}
             class={`block truncate text-sm font-semibold transition-colors sm:text-base ${isDisabled ? "text-subtle line-through cursor-default" : "text-default hover:text-primary-500 hover:underline cursor-pointer"}`}
-            on:click|preventDefault|stopPropagation={(e) => {
+            onclick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
                 const url = getAlbumUrl();
                 if (url && url !== "#") {
                     if (onNavigate) onNavigate();
@@ -223,7 +234,9 @@
                     <a
                         href={getAlbumUrl()}
                         class="hover:text-default hover:underline cursor-pointer truncate"
-                        on:click|preventDefault|stopPropagation={(e) => {
+                        onclick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
                             const url = getAlbumUrl();
                             if (url && url !== "#") {
                                 if (onNavigate) onNavigate();
@@ -268,7 +281,7 @@
                             <a
                                 class="inline-flex items-center gap-1 text-muted hover:text-default transition-colors"
                                 href={`/history?track_id=${encodeURIComponent(track.id)}&track_name=${encodeURIComponent(track.title)}`}
-                                on:click|stopPropagation={() => {}}
+                                onclick={(e) => { e.stopPropagation(); }}
                                 title={`${track.plays} plays`}
                                 aria-label={`${track.plays} plays`}
                             >
