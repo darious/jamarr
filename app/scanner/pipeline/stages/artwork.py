@@ -135,7 +135,7 @@ class ArtworkStage(EnrichmentStage):
             }
         )
     
-    def _get_spotify_url(self, context: EnrichmentContext) -> str:
+    def _get_spotify_url(self, context: EnrichmentContext) -> str | None:
         """Get Spotify URL from various sources."""
         # Check artist state
         spotify_url = context.artist.get_link("spotify")

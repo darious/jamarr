@@ -50,7 +50,8 @@ def configure_logging():
             return record
 
         logging.setLogRecordFactory(redacting_record_factory)
-        logging._jamarr_redaction_factory_installed = True
+        # Marker attributes on stdlib objects are deliberate; ty cannot see them.
+        logging._jamarr_redaction_factory_installed = True  # ty: ignore[missing-attribute]
 
     def _remove_managed_handlers(logger):
         for handler in list(logger.handlers):
@@ -70,7 +71,7 @@ def configure_logging():
             backupCount=backup_count,
             encoding="utf-8",
         )
-        handler._jamarr_managed = True
+        handler._jamarr_managed = True  # ty: ignore[missing-attribute]
         handler.addFilter(redacting_filter)
         handler.setFormatter(file_formatter)
         if level:

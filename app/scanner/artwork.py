@@ -108,7 +108,7 @@ async def extract_and_save_artwork(path: str) -> Optional[Dict[str, Any]]:
     return {"sha1": sha1, "meta": meta}
 
 
-def _extract_artwork_data(path: str) -> bytes:
+def _extract_artwork_data(path: str) -> bytes | None:
     try:
         f = File(path)
         if not f:
@@ -151,7 +151,7 @@ def _extract_artwork_data(path: str) -> bytes:
         return None
 
 
-async def _save_artwork_to_disk(data: bytes) -> str:
+async def _save_artwork_to_disk(data: bytes) -> tuple[str, dict[str, Any]]:
     """
     Save artwork to disk with subdirectory distribution and file extension.
 

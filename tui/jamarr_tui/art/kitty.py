@@ -51,7 +51,7 @@ def make_png(image_bytes: bytes) -> tuple[bytes, int, int]:
         scale = _MAX_PIXEL_DIM / float(max(img.size))
         img = img.resize(
             (int(img.size[0] * scale), int(img.size[1] * scale)),
-            Image.LANCZOS,
+            Image.Resampling.LANCZOS,
         )
     buf = BytesIO()
     img.save(buf, format="PNG")

@@ -37,7 +37,7 @@ class ScanManager:
         scan_logger = logging.getLogger("scanner")
         if not any(getattr(h, "_ui_broadcast", False) for h in scan_logger.handlers):
             bh = self.BroadcastLogHandler(self)
-            bh._ui_broadcast = True
+            bh._ui_broadcast = True  # ty: ignore[missing-attribute]  # marker read via getattr above
             bh.setLevel(logging.INFO) 
             scan_logger.addHandler(bh)
 

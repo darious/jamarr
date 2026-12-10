@@ -10,7 +10,7 @@ from fastapi import HTTPException
 logger = logging.getLogger(__name__)
 
 # Connection pool (initialized on startup)
-_pool: asyncpg.Pool = None
+_pool: asyncpg.Pool | None = None
 
 # PostgreSQL connection configuration from environment
 DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
@@ -1010,7 +1010,7 @@ async def optimize_db():
     """
     Runs database optimization commands (VACUUM, ANALYZE).
     """
-    async with _pool.acquire() as conn:
+    async with get_pool().acquire() as conn:
         # VACUUM cannot run inside a transaction block
         # We need to use a separate connection with autocommit
         await conn.execute("VACUUM")

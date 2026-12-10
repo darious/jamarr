@@ -140,7 +140,8 @@ def install_dns_patch():
     
     # Store original getaddrinfo if not already stored
     if not hasattr(socket, '_original_getaddrinfo'):
-        socket._original_getaddrinfo = socket.getaddrinfo
+        # Deliberate monkey-patch of the socket module; ty cannot see the added attributes.
+        socket._original_getaddrinfo = socket.getaddrinfo  # ty: ignore[missing-attribute]
         
     def cached_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
         """Synchronous wrapper that uses our async DNS cache."""
@@ -184,10 +185,10 @@ def install_dns_patch():
         
         # Cache miss or error - use original
         # logger.debug(f"Using standard DNS resolution for {host}")
-        return socket._original_getaddrinfo(host, port, family, type, proto, flags)
+        return socket._original_getaddrinfo(host, port, family, type, proto, flags)  # ty: ignore[missing-attribute]
 
-    socket.getaddrinfo = cached_getaddrinfo
-    socket._jamarr_patched = True
+    socket.getaddrinfo = cached_getaddrinfo  # ty: ignore[invalid-assignment]
+    socket._jamarr_patched = True  # ty: ignore[missing-attribute]
     logger.info("DNS cache monkey-patch installed successfully")
 
 

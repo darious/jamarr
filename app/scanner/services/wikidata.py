@@ -104,7 +104,7 @@ async def fetch_external_links(
 
     return missing_links
 
-async def fetch_wikipedia_title(client: httpx.AsyncClient, wikidata_url: str) -> str:
+async def fetch_wikipedia_title(client: httpx.AsyncClient, wikidata_url: str) -> str | None:
     """
     Fetch Wikipedia title (English) from Wikidata URL.
     Returns: title string or None.

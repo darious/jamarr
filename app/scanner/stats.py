@@ -5,6 +5,11 @@ import threading
 class ApiTracker:
     _instance = None
     _lock = threading.Lock()
+    # Instance state, set once in __new__ (singleton).
+    _stats: defaultdict[str, int]
+    _stats_lock: threading.Lock
+    _processed_sets: dict[str, set[str]]
+    _stage_metrics: defaultdict[str, dict[str, int]]
 
     def __new__(cls):
         if cls._instance is None:

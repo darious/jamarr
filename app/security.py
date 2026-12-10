@@ -1,7 +1,7 @@
 import logging
 import os
 import re
-from typing import Any
+from typing import Any, TypedDict
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -82,7 +82,13 @@ def is_production() -> bool:
     return os.getenv("ENV", "development").lower() == "production"
 
 
-def fastapi_docs_config() -> dict[str, str | None]:
+class FastAPIDocsConfig(TypedDict):
+    docs_url: str | None
+    redoc_url: str | None
+    openapi_url: str | None
+
+
+def fastapi_docs_config() -> FastAPIDocsConfig:
     if is_production():
         return {
             "docs_url": None,

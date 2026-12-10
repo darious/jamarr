@@ -45,7 +45,7 @@ _ORIGINAL_NORMALIZED_ARGS = (
 _TRUTHY = {"1", "true", "on", "yes"}
 
 
-async def _file_response(path: str, *, hide_track_number: bool = False, **kwargs) -> FileResponse:
+async def _file_response(path: str | os.PathLike[str], *, hide_track_number: bool = False, **kwargs) -> FileResponse:
     """FileResponse, with a FLAC's TRACKNUMBER tag renamed when asked.
 
     Same size and offsets either way, so Range requests are unaffected; a
