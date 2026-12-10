@@ -232,6 +232,11 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   `docker-compose.dev.yml`; `dev.sh` passes both files to `build`). Releases
   attach compose/.env.example/config.yaml/deploy.sh. The user's own prod runs
   its own four-line pull-and-recreate script, not `deploy.sh`.
+- Image pins: the Postgres tag lives in `docker-compose.yml`,
+  `docker-compose.test.yml` and `scripts/match_eval/match_eval.py` — move them
+  together. `Dockerfile` copies a pinned `uv` from `ghcr.io/astral-sh/uv:<ver>`
+  into `/bin` (so `uv run` works in the container) and its CMD runs `uvicorn`
+  straight from the venv.
 - Artwork resizes (`app/media/art.py`): one shared task per (sha1, bucket) per
   process, own thread pool (`artwork.resize_workers` / `ART_RESIZE_WORKERS`,
   default 2), staging file + `os.replace` so the cache never holds a partial

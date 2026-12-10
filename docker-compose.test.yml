@@ -1,6 +1,6 @@
 services:
   jamarr_test_db:
-    image: postgres:18.1-alpine
+    image: postgres:18.7-alpine
     ports:
       - "127.0.0.1:8109:5432"
     env_file:
