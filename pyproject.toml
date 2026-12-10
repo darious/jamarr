@@ -56,6 +56,38 @@ members = ["tui"]
 # ruff 0.16 widened its default rule set; keep the pre-0.16 defaults.
 select = ["E4", "E7", "E9", "F"]
 
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.ty.src]
+# tui/ needs its own deps to resolve: lint.sh runs `uv run --all-packages ty check`.
+include = ["app", "migrations", "scripts", "tests", "tui"]
+
+# Baseline (#396): rules with a backlog are off so `ty check` passes today.
+# Counts are findings at adoption (ty 1.4.0), total (app/migrations/tui part);
+# burn one down, then delete its line. Warnings fail the run too
+# (error-on-warning defaults to true), so a backlog rule is "ignore", not "warn".
+[tool.ty.rules]
+invalid-argument-type = "ignore"      # 116 (37): mostly Optional passed where a value is expected
+missing-union-attribute = "ignore"    # 94 (8): attribute on X | None that ty cannot narrow
+invalid-parameter-default = "ignore"  # 33 (32): implicit Optional (`x: str = None`)
+redundant-condition = "ignore"        # 25 (4): 23 are the StageResult.success field/classmethod clash
+unsupported-operator = "ignore"       # 20 (3): mostly comparisons on X | None
+
+# Tests and dev scripts: fakes, mocks and ad-hoc code. Still checked for
+# imports, call signatures and references into app code.
+[[tool.ty.overrides]]
+include = ["tests/**", "tui/tests/**", "scripts/**"]
+
+[tool.ty.overrides.rules]
+not-subscriptable = "ignore"          # 33: Record | None rows indexed without a check
+invalid-assignment = "ignore"         # 22: fakes assigned to typed attributes
+not-iterable = "ignore"               # 17
+missing-attribute = "ignore"          # 9: attributes bolted onto fakes
+invalid-explicit-return = "ignore"    # 4
+invalid-implicit-return = "ignore"    # 1
+not-callable = "ignore"               # 1
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

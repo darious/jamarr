@@ -64,7 +64,7 @@ Backend dependencies are managed with `uv`. Frontend dependencies live in `web/`
 | `./dev.sh` | Start dev stack with hot-reload |
 | `./deploy.sh` | Optional upgrade helper for an image install (prune → pull → dump → migrate → restart); shipped with releases, not needed for development |
 | `./test.sh` | Run backend tests in Docker test stack |
-| `./lint.sh [python\|svelte\|css\|all]` | Run Ruff and/or Svelte check |
+| `./lint.sh [python\|ty\|svelte\|css\|all]` | Run Ruff + ty and/or Svelte check |
 | `./scripts/test-build.sh` | Build frontend in CI-style test container |
 | `./scripts/test-ext-api.sh` | External API smoke checks |
 
@@ -82,10 +82,15 @@ See `tests/TESTING.md` for details on the test stack and troubleshooting.
 
 ```bash
 ./lint.sh         # Run all checks (Python, Svelte, CSS)
-./lint.sh python  # Run only Python checks (ruff)
+./lint.sh python  # Run only Python checks (ruff + ty)
+./lint.sh ty      # Run only the ty type check
 ./lint.sh svelte  # Run only Svelte checks
 ./lint.sh css     # Run only CSS checks
 ```
+
+The ty type check (`uv run --all-packages ty check`) starts from a baseline:
+rules with a backlog are set to `ignore` in `pyproject.toml` `[tool.ty.rules]`,
+with their finding counts. Burn one down, then delete its line.
 
 Useful checks before submitting:
 

@@ -61,7 +61,8 @@ Everything runs through `uv` (backend/tui) or Docker Compose. Do not `pip instal
 | Backend tests (dockerized DB) | `./test.sh` |
 | TUI tests | `./test.sh tui`  (or `uv run --all-packages pytest tui/tests`) |
 | Frontend tests/check/lint/build | `./test-web.sh [all\|unit\|check\|lint\|build]` |
-| Lint (all) | `./lint.sh` (ruff for Python, svelte-check + css for web) |
+| Lint (all) | `./lint.sh` (ruff + ty for Python, svelte-check + css for web) |
+| Type check (Python) | `./lint.sh ty` (= `uv run --all-packages ty check`; tui/ needs its deps) |
 | Dev (hot reload, all services) | `./dev.sh` |
 | Install/upgrade a server (image-only, no checkout) | `docker compose pull && docker compose up -d` in a dir holding `docker-compose.yml`, `.env`, `config.yaml`; `./deploy.sh` = same with a DB dump first |
 | Scan library | `docker compose run --rm jamarr uv run python -m app.scanner.cli scan` |
@@ -76,6 +77,8 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
 ## Conventions
 
 - Python: ruff (config in `pyproject.toml` / `lint.sh`). Async-first (asyncpg, httpx, aiofiles).
+- Types: ty, baseline in `pyproject.toml` `[tool.ty.rules]` (backlog rules `ignore`d, with counts;
+  looser override for tests/scripts). Shrink it, never grow it; `# ty: ignore[rule]` only with a reason.
 - DB changes = new `migrations/NNN_*.sql` (existing installs) **and** the matching
   DDL in `app/db.py` `init_db` (fresh installs + tests). Never edit old migrations.
   Migrations auto-apply on startup (lifespan → `apply_migrations`; `AUTO_MIGRATE=false`
