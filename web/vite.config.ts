@@ -3,12 +3,21 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+
+const srcDir = fileURLToPath(new URL('./src/', import.meta.url));
 
 export default defineConfig({
   plugins: [
     tailwindcss(),
     sveltekit({
       preprocess: vitePreprocess(),
+      // Compile our own components in runes mode, so legacy syntax (`$:`,
+      // `export let`) fails the build. Scoped to src/: Svelte libraries in
+      // node_modules keep whichever mode they were written in. svelte-check
+      // ignores this hook; src/runes-mode.test.ts covers it in vitest.
+      dynamicCompileOptions: ({ filename }) =>
+        filename.startsWith(srcDir) ? { runes: true } : undefined,
       // Disable prerendering so home data is fetched live at runtime instead of baked at build
       prerender: {
         entries: []
