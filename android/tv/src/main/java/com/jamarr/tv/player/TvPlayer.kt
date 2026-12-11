@@ -104,7 +104,11 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
     fun next() = command { it.seekToNextMediaItem() }
     /** Back to the start of the track, or the previous one in the first seconds (Media3's rule). */
     fun previous() = command { it.seekToPrevious() }
-    fun seekBy(deltaMs: Long) = command { c -> c.seekTo((c.currentPosition + deltaMs).coerceIn(0L, maxOf(0L, c.duration))) }
+    /** Seeks by [deltaMs]; past the end moves on. With the length not known yet, only the start bounds it. */
+    fun seekBy(deltaMs: Long) = command { c ->
+        val target = (c.currentPosition + deltaMs).coerceAtLeast(0L)
+        c.seekTo(if (c.duration == C.TIME_UNSET) target else target.coerceAtMost(c.duration))
+    }
     fun skipTo(index: Int) = command { c -> if (index in 0 until c.mediaItemCount) { c.seekToDefaultPosition(index); c.play() } }
     fun toggleShuffle() = command { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     fun cycleRepeat() = command { c ->

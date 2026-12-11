@@ -179,7 +179,9 @@ class TvPlaybackService : MediaSessionService() {
         var retryAt = 0L
         while (true) {
             val server = container.serverUrl
-            val signedIn = server.isNotBlank() && container.tokenHolder.get().isNotBlank()
+            // Signed in = a session (refresh cookie), not a live access token: a refresh that failed once (Wi-Fi
+            // waking up) leaves the token blank, and the next report's 401 is what refreshes it again.
+            val signedIn = server.isNotBlank() && container.signedIn.value == true
             val now = System.currentTimeMillis()
             if (signedIn && player.mediaItemCount > 0 && now >= retryAt) {
                 val items = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).toQueueTrack() }
