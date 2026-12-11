@@ -124,9 +124,9 @@ dependencies {
     implementation("org.jupnp:org.jupnp.android:3.0.6") {
         exclude(group = "org.osgi")
     }
-    implementation("org.eclipse.jetty:jetty-server:9.4.53.v20231009")
-    implementation("org.eclipse.jetty:jetty-servlet:9.4.53.v20231009")
-    implementation("org.eclipse.jetty:jetty-client:9.4.53.v20231009")
+    implementation("org.eclipse.jetty:jetty-server:9.4.58.v20250814")
+    implementation("org.eclipse.jetty:jetty-servlet:9.4.58.v20250814")
+    implementation("org.eclipse.jetty:jetty-client:9.4.58.v20250814")
     implementation("javax.servlet:javax.servlet-api:3.1.0")
     implementation("org.slf4j:slf4j-api:2.0.20")
     runtimeOnly("org.slf4j:slf4j-jdk14:2.0.20")
