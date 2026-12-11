@@ -2,10 +2,11 @@ from typing import Optional
 from datetime import datetime, timezone, timedelta
 import logging
 import os
+import secrets
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -19,6 +20,15 @@ from app.auth import (
     revoke_refresh_session,
     revoke_family,
     revoke_all_user_sessions,
+    get_user_by_id,
+    USER_CODE_ALPHABET,
+    USER_CODE_LENGTH,
+    normalize_user_code,
+    format_user_code,
+    create_device_code,
+    get_device_code_by_hash,
+    get_pending_device_code,
+    purge_expired_device_codes,
 )
 from app.auth_tokens import (
     create_access_token,
@@ -241,32 +251,7 @@ async def login(
             status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled."
         )
 
-    # Update last login timestamp
-    await db.execute(
-        'UPDATE "user" SET last_login_at = $1 WHERE id = $2',
-        datetime.now(timezone.utc),
-        user["id"],
-    )
-
-    # Create JWT access token
-    access_token = create_access_token(user_id=user["id"])
-
-    # Generate and store refresh token
-    refresh_token = generate_refresh_token()
-    refresh_token_hash = hash_refresh_token(refresh_token)
-    expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_TTL_DAYS)
-
-    await create_refresh_session(
-        db=db,
-        user_id=user["id"],
-        token_hash=refresh_token_hash,
-        expires_at=expires_at,
-        user_agent=request.headers.get("user-agent"),
-        ip=get_client_ip(request),
-    )
-
-    # Set refresh token cookie
-    _set_refresh_cookie(request, response, refresh_token)
+    result = await _start_session(request, response, db, user)
 
     log_security_event(
         "login_success",
@@ -275,8 +260,36 @@ async def login(
         user_id=user["id"],
         username=user["username"],
     )
+    return result
 
-    # Return access token and user data
+
+async def _start_session(
+    request: Request,
+    response: Response,
+    db: asyncpg.Connection,
+    user: asyncpg.Record,
+) -> dict:
+    """Sign ``user`` in on this client: a new refresh-token family in the
+    cookie, an access token in the body. Shared by password login and
+    device-code sign-in so both hand out exactly the same session."""
+    now = datetime.now(timezone.utc)
+    await db.execute(
+        'UPDATE "user" SET last_login_at = $1 WHERE id = $2', now, user["id"]
+    )
+
+    access_token = create_access_token(user_id=user["id"])
+
+    refresh_token = generate_refresh_token()
+    await create_refresh_session(
+        db=db,
+        user_id=user["id"],
+        token_hash=hash_refresh_token(refresh_token),
+        expires_at=now + timedelta(days=REFRESH_TOKEN_TTL_DAYS),
+        user_agent=request.headers.get("user-agent"),
+        ip=get_client_ip(request),
+    )
+    _set_refresh_cookie(request, response, refresh_token)
+
     user_data = _public_user_dict(user)
     return {
         **user_data,
@@ -284,6 +297,242 @@ async def login(
         "token_type": "bearer",
         "user": user_data,
     }
+
+
+# ----------------------------------------------------------------------------
+# Device-code sign-in (TV app)
+# ----------------------------------------------------------------------------
+
+DEVICE_CODE_TTL = timedelta(minutes=10)
+# Seconds a device waits between polls. Polling faster answers 429 slow_down.
+DEVICE_POLL_INTERVAL = 5
+
+
+class DeviceStartBody(BaseModel):
+    client_name: Optional[str] = Field(default=None, max_length=80)
+
+
+class DevicePollBody(BaseModel):
+    device_code: str = Field(min_length=1, max_length=200)
+
+
+class DeviceDecisionBody(BaseModel):
+    user_code: str = Field(min_length=1, max_length=20)
+
+
+def _device_code_view(row: asyncpg.Record) -> dict:
+    return {
+        "user_code": format_user_code(row["user_code"]),
+        "client_name": row["client_name"],
+        "ip": row["ip"],
+        "created_at": row["created_at"].isoformat(),
+        "expires_at": row["expires_at"].isoformat(),
+    }
+
+
+@router.post("/api/auth/device/start")
+@limiter.limit("10/minute")
+async def device_start(
+    request: Request,
+    payload: DeviceStartBody,
+    db: asyncpg.Connection = Depends(get_db),
+):
+    """Start device-code sign-in for a client with no keyboard (the TV app).
+
+    Returns a secret ``device_code`` for the client to poll with and a short
+    ``user_code`` to show the user, who approves it at ``verification_path``
+    on this server while signed in. The client then polls
+    ``/api/auth/device/poll`` every ``interval`` seconds until ``expires_in``.
+    """
+    await purge_expired_device_codes(db)
+    device_code = secrets.token_urlsafe(32)
+    expires_at = datetime.now(timezone.utc) + DEVICE_CODE_TTL
+    for _ in range(5):
+        user_code = "".join(
+            secrets.choice(USER_CODE_ALPHABET) for _ in range(USER_CODE_LENGTH)
+        )
+        try:
+            await create_device_code(
+                db,
+                device_code_hash=hash_refresh_token(device_code),
+                user_code=user_code,
+                expires_at=expires_at,
+                client_name=(payload.client_name or "").strip() or None,
+                ip=get_client_ip(request),
+            )
+            break
+        except asyncpg.UniqueViolationError:
+            continue
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not allocate a sign-in code. Try again.",
+        )
+
+    log_security_event("device_code_issued", request, level=logging.INFO)
+    return {
+        "device_code": device_code,
+        "user_code": format_user_code(user_code),
+        "verification_path": "/activate",
+        "expires_in": int(DEVICE_CODE_TTL.total_seconds()),
+        "interval": DEVICE_POLL_INTERVAL,
+    }
+
+
+@router.post("/api/auth/device/poll")
+@limiter.limit("30/minute")
+async def device_poll(
+    request: Request,
+    payload: DevicePollBody,
+    response: Response,
+    db: asyncpg.Connection = Depends(get_db),
+):
+    """Exchange an approved device code for a session.
+
+    202 ``authorization_pending`` until a user approves the code; then 200
+    with the same body as ``/api/auth/login`` (and the refresh cookie), once.
+    429 ``slow_down`` when polled faster than ``interval``; 403
+    ``access_denied`` when the user refused; 410 ``expired_token`` when the
+    code is unknown, expired or already used.
+    """
+    row = await get_device_code_by_hash(db, hash_refresh_token(payload.device_code))
+    now = datetime.now(timezone.utc)
+    if row is None or row["consumed_at"] is not None or row["expires_at"] <= now:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="expired_token")
+    if row["denied_at"] is not None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="access_denied")
+
+    last_polled = row["last_polled_at"]
+    await db.execute(
+        "UPDATE auth_device_code SET last_polled_at = $1 WHERE id = $2", now, row["id"]
+    )
+
+    if row["approved_at"] is None:
+        # One second of slack for clock and network jitter.
+        if last_polled is not None and now - last_polled < timedelta(
+            seconds=DEVICE_POLL_INTERVAL - 1
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="slow_down"
+            )
+        response.status_code = status.HTTP_202_ACCEPTED
+        return {"status": "authorization_pending"}
+
+    # Consume atomically: two racing polls must not both get a session.
+    user_id = await db.fetchval(
+        """
+        UPDATE auth_device_code SET consumed_at = NOW()
+        WHERE id = $1 AND consumed_at IS NULL
+        RETURNING approved_user_id
+        """,
+        row["id"],
+    )
+    if user_id is None:
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="expired_token")
+
+    user = await get_user_by_id(db, user_id)
+    if user is None or not user.get("is_active", True):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="access_denied")
+
+    result = await _start_session(request, response, db, user)
+    log_security_event(
+        "device_login_success",
+        request,
+        level=logging.INFO,
+        user_id=user["id"],
+        username=user["username"],
+        client_name=row["client_name"],
+    )
+    return result
+
+
+@router.get("/api/auth/device")
+@limiter.limit("20/minute")
+async def device_lookup(
+    request: Request,
+    user_code: str,
+    current_user: asyncpg.Record = Depends(get_current_user_jwt),
+    db: asyncpg.Connection = Depends(get_db),
+):
+    """Describe a pending device code (client name, address, age) so the user
+    can check it is their device before approving it on /activate."""
+    row = await get_pending_device_code(db, normalize_user_code(user_code))
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="That code is wrong or has expired.",
+        )
+    return _device_code_view(row)
+
+
+async def _decide_device_code(
+    request: Request,
+    db: asyncpg.Connection,
+    user: asyncpg.Record,
+    user_code: str,
+    approve: bool,
+) -> dict:
+    code = normalize_user_code(user_code)
+    if approve:
+        row = await db.fetchrow(
+            """
+            UPDATE auth_device_code
+            SET approved_user_id = $1, approved_at = NOW()
+            WHERE user_code = $2 AND expires_at > NOW()
+              AND approved_at IS NULL AND denied_at IS NULL AND consumed_at IS NULL
+            RETURNING *
+            """,
+            user["id"],
+            code,
+        )
+    else:
+        row = await db.fetchrow(
+            """
+            UPDATE auth_device_code SET denied_at = NOW()
+            WHERE user_code = $1 AND expires_at > NOW()
+              AND approved_at IS NULL AND denied_at IS NULL AND consumed_at IS NULL
+            RETURNING *
+            """,
+            code,
+        )
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="That code is wrong or has expired.",
+        )
+    log_security_event(
+        "device_code_approved" if approve else "device_code_denied",
+        request,
+        level=logging.INFO,
+        user_id=user["id"],
+        username=user["username"],
+        client_name=row["client_name"],
+    )
+    return _device_code_view(row)
+
+
+@router.post("/api/auth/device/approve")
+@limiter.limit("10/minute")
+async def device_approve(
+    request: Request,
+    payload: DeviceDecisionBody,
+    current_user: asyncpg.Record = Depends(get_current_user_jwt),
+    db: asyncpg.Connection = Depends(get_db),
+):
+    """Approve a device code: that device signs in as the current user."""
+    return await _decide_device_code(request, db, current_user, payload.user_code, True)
+
+
+@router.post("/api/auth/device/deny")
+@limiter.limit("10/minute")
+async def device_deny(
+    request: Request,
+    payload: DeviceDecisionBody,
+    current_user: asyncpg.Record = Depends(get_current_user_jwt),
+    db: asyncpg.Connection = Depends(get_db),
+):
+    """Refuse a device code: the device's next poll gets 403 access_denied."""
+    return await _decide_device_code(request, db, current_user, payload.user_code, False)
 
 
 @router.post("/api/auth/logout")

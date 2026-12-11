@@ -294,6 +294,37 @@ export async function setReleaseFavorite(albumMbid: string, favorite: boolean): 
     if (!res.ok) throw new Error('Failed to update release favorite');
 }
 
+export interface DeviceCodeInfo {
+    user_code: string;
+    client_name: string | null;
+    ip: string | null;
+    created_at: string;
+    expires_at: string;
+}
+
+async function deviceCodeError(res: Response, fallback: string): Promise<Error> {
+    const detail = await res.json().catch(() => ({}));
+    return new Error(typeof detail.detail === 'string' ? detail.detail : fallback);
+}
+
+/** A device code waiting for approval (the TV app's sign-in), or an error. */
+export async function lookupDeviceCode(userCode: string): Promise<DeviceCodeInfo> {
+    const res = await fetchWithAuth(`/api/auth/device?user_code=${encodeURIComponent(userCode)}`);
+    if (!res.ok) throw await deviceCodeError(res, 'That code is wrong or has expired.');
+    return await res.json();
+}
+
+/** Approve (sign the device in as the current user) or deny a device code. */
+export async function decideDeviceCode(userCode: string, approve: boolean): Promise<DeviceCodeInfo> {
+    const res = await fetchWithAuth(`/api/auth/device/${approve ? 'approve' : 'deny'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_code: userCode })
+    });
+    if (!res.ok) throw await deviceCodeError(res, 'That code is wrong or has expired.');
+    return await res.json();
+}
+
 export async function fetchTracks(params: { album?: string, artist?: string, albumMbid?: string } = {}, fetchFn: any = fetchWithAuth): Promise<Track[]> {
     // Note: Backend expects 'album' name as string, not ID.
     // The frontend route is /album/[artist]/[album], so we pass the album name.

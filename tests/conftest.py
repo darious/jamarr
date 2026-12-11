@@ -127,6 +127,7 @@ async def db() -> AsyncGenerator[asyncpg.Connection, None]:
         tables = [
             "session",
             "auth_refresh_session",
+            "auth_device_code",
             "client_session",
             "renderer_state",
             "playback_history",

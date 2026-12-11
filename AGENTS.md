@@ -109,6 +109,9 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
 ## Gotchas
 
 - Python 3.14 required.
+- Keyboardless clients (the TV app) sign in by device code: `/api/auth/device/*`
+  + the web `/activate` page (`docs/architecture/auth.md` §4.2a); a poll that
+  succeeds returns exactly what `/api/auth/login` does.
 - Auth is Bearer-header only; no `access_token=` query fallback. SSE endpoints
   (`/api/library/events`, `/api/history/events`) auth via
   the refresh cookie. History writes refresh the matview through

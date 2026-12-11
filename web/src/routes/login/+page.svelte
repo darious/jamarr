@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { login, setupFirstUser, checkSetupStatus } from "$lib/api";
   import TabButton from "$lib/components/TabButton.svelte";
   import {
@@ -24,14 +25,21 @@
   let unsubUser: (() => void) | undefined;
   let unsubAuth: (() => void) | undefined;
 
+  // Where to go after signing in: ?next= when it is a path on this site.
+  function afterLogin(): string {
+    const next = page.url.searchParams.get("next") ?? "";
+    // "//host" and "/\host" would leave the site.
+    return /^\/(?![\/\\])/.test(next) ? next : "/";
+  }
+
   onMount(async () => {
     unsubUser = currentUser.subscribe((value) => {
       user = value;
-      if (authReady && user) goto("/");
+      if (authReady && user) goto(afterLogin());
     });
     unsubAuth = isAuthChecked.subscribe((value) => {
       authReady = value;
-      if (authReady && user) goto("/");
+      if (authReady && user) goto(afterLogin());
     });
     hydrateUser().catch(() => {});
 
@@ -57,7 +65,7 @@
       setAccessToken(response.access_token);
       setUser(response.user);
       setupTokenRefresh();
-      goto("/");
+      goto(afterLogin());
     } catch (e: any) {
       error = e?.message || "Login failed.";
     } finally {
@@ -78,7 +86,7 @@
       setAccessToken(response.access_token);
       setUser(response.user);
       setupTokenRefresh();
-      goto("/");
+      goto(afterLogin());
     } catch (e: any) {
       error = e?.message || "Setup failed.";
     } finally {
