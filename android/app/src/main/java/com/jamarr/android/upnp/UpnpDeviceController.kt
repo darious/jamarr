@@ -13,6 +13,7 @@ import com.jamarr.android.renderer.DeviceRendererInfo
 import com.jamarr.android.renderer.DeviceRendererPlaybackState
 import com.jamarr.android.renderer.LiveTransport
 import com.jamarr.android.renderer.QueuedTrack
+import com.jamarr.android.upnp.transport.JamarrUpnpServiceConfiguration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,7 +30,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jupnp.UpnpService
 import org.jupnp.UpnpServiceImpl
-import org.jupnp.android.AndroidUpnpServiceConfiguration
 import org.jupnp.controlpoint.ActionCallback
 import org.jupnp.controlpoint.ControlPoint
 import org.jupnp.controlpoint.SubscriptionCallback
@@ -149,7 +149,7 @@ class UpnpDeviceController(private val appContext: Context) : DeviceRendererCont
             }
             var service: UpnpServiceImpl? = null
             try {
-                service = UpnpServiceImpl(AndroidUpnpServiceConfiguration())
+                service = UpnpServiceImpl(JamarrUpnpServiceConfiguration())
                 service.startup()
                 service.registry.addListener(registryListener)
                 multicastLock = lock

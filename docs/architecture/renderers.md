@@ -767,6 +767,12 @@ With "phone discovers renderers" on, the app runs its own jUPnP control point
   or TrackURI event; RenderingControl events carry remote volume changes into
   the app. A re-announced device (new service objects) is re-subscribed;
   switching renderer, stop and discovery shutdown unsubscribe.
+- jUPnP's HTTP transport is the app's own (`upnp/transport/`), not jUPnP's
+  Jetty 9 one: `SocketStreamClient` sends descriptions, SOAP and
+  SUBSCRIBE/UNSUBSCRIBE (one request per connection, jUPnP's timeouts),
+  `SocketStreamServer` receives NOTIFY callbacks with bounded request size and
+  read time. Both use plain sockets because OkHttp and HttpURLConnection obey
+  the release build's network security config, which forbids cleartext HTTP.
 
 ## Deployment notes
 

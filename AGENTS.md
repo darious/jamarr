@@ -179,6 +179,11 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   working subscription. Tests: `tests/unit/test_upnp_events.py` (FakeGena,
   FakeNotifyServer). Android mirrors it: jUPnP `SubscriptionCallback`s in
   `UpnpDeviceController`, health/LastChange parsing in `UpnpEventTracker`.
+  Android jUPnP HTTP transport is ours, not Jetty (`upnp/transport/`:
+  `SocketStreamClient`, `SocketStreamServer`, wired by
+  `JamarrUpnpServiceConfiguration`); raw sockets on purpose, since OkHttp and
+  HttpURLConnection obey the release network security config, which bans
+  cleartext. JVM tests over loopback in `src/test/.../upnp/transport/`.
 - Audio output planning (`app/services/playback_plan.py`): picks original/remux/
   decode/lossy per track from real audio properties + device constraints
   (Cast defaults, UPnP protocolInfo), overridable per device via
