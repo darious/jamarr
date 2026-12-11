@@ -28,13 +28,13 @@ jobs:
         uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Accept SDK licenses
         run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1
 
       - name: Install Android SDK packages
-        run: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0" 2>&1 | tail -5
+        run: ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-37.2" "build-tools;37.0.0" 2>&1 | tail -5
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -78,7 +78,7 @@ jobs:
       # the tag, so fail the release if it somehow still does.
       - name: Verify APK version
         run: |
-          aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | head -1)"
+          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
           badging="$("$aapt2" dump badging app/build/outputs/apk/release/app-release.apk | head -1)"
           echo "$badging"
           grep -q "versionName='${{ steps.version.outputs.name }}'" <<<"$badging"
