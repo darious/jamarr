@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -99,7 +100,7 @@ fun ArtistScreen(mbid: String?, name: String) {
         val tab = releaseTab?.takeIf { it in releaseTabs } ?: releaseTabs.firstOrNull()
         Box(Modifier.fillMaxSize()) {
             Backdrop(d.artSha1, d.mbid ?: d.name)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 50.dp)) {
+            LazyColumn(Modifier.fillMaxSize().testTag("artist"), contentPadding = PaddingValues(bottom = 50.dp)) {
                 item("head") { Header(page, vm::toggleFavourite, Modifier.focusRequester(first).focusMemory(memory, "fav")) }
                 if (lists.isNotEmpty()) {
                     item("tracks") {

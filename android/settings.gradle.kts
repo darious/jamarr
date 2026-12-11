@@ -22,3 +22,5 @@ include(":core:api")
 include(":core:playback")
 // Jamarr for Google TV (com.jamarr.tv).
 include(":tv")
+// Generates the TV app's Baseline Profile on an emulator (tv/baseline-profile.sh).
+include(":tv-baselineprofile")

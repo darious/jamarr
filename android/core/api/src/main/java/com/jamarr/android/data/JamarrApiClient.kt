@@ -3,6 +3,8 @@ package com.jamarr.android.data
 import com.jamarr.android.auth.TokenHolder
 import java.net.URI
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -190,13 +192,21 @@ class JamarrApiClient(
         accessToken: String,
         limit: Int = 20,
     ): HomeContent = withContext(Dispatchers.IO) {
-        HomeContent(
-            newReleases = get(serverUrl, "/api/home/new-releases", limit),
-            recentlyAddedAlbums = get(serverUrl, "/api/home/recently-added-albums", limit),
-            recentlyPlayedAlbums = get(serverUrl, "/api/history/albums", limit),
-            discoverArtists = get(serverUrl, "/api/home/discover-artists", limit),
-            recentlyPlayedArtists = get(serverUrl, "/api/history/artists", limit),
-        )
+        // The five rows are independent: fetch them together (one after another took ~1.5 s on a TV over HTTPS).
+        coroutineScope {
+            val newReleases = async { get<List<HomeAlbum>>(serverUrl, "/api/home/new-releases", limit) }
+            val recentlyAdded = async { get<List<HomeAlbum>>(serverUrl, "/api/home/recently-added-albums", limit) }
+            val recentlyPlayed = async { get<List<HomeAlbum>>(serverUrl, "/api/history/albums", limit) }
+            val discover = async { get<List<HomeArtist>>(serverUrl, "/api/home/discover-artists", limit) }
+            val playedArtists = async { get<List<HomeArtist>>(serverUrl, "/api/history/artists", limit) }
+            HomeContent(
+                newReleases = newReleases.await(),
+                recentlyAddedAlbums = recentlyAdded.await(),
+                recentlyPlayedAlbums = recentlyPlayed.await(),
+                discoverArtists = discover.await(),
+                recentlyPlayedArtists = playedArtists.await(),
+            )
+        }
     }
 
     /** The user's recently played artists, most recent first, at most [limit]. */

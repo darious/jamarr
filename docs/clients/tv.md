@@ -89,8 +89,29 @@ TV_ADB=emulator-5554 android/tv/deploy-tv.sh      # debug build on the Google TV
 
 `deploy-tv.sh` refuses to run without `TV_ADB`: it never picks a device.
 
-To judge speed on a TV, measure release code, not a debug build (2–3× slower):
-the `benchmark` build type is R8-minified release code with the Dev app's id
-and the debug key, so it installs over "Jamarr Dev" and keeps its sign-in
-(`./gradlew :tv:assembleBenchmark`, then `adb install -r
-tv/build/outputs/apk/benchmark/tv-benchmark.apk`).
+## Speed
+
+Measure release code on a real TV, never a debug build (2–3× slower):
+
+```bash
+TV_ADB=<tv>:5555 android/tv/perf.sh --compile dm   # build, install with its .dm, measure
+PROFILE_ADB=emulator-5554 android/tv/baseline-profile.sh   # regenerate the Baseline Profile
+```
+
+- `perf.sh` builds `benchmarkRelease` (R8 release code with the Dev app's id
+  and the debug key, so it installs over "Jamarr Dev" and keeps its
+  sign-in), installs it, and from a fresh start on Home runs fixed D-pad
+  scripts: Home, Artists, an album's tracks, History. It prints frame times
+  (`dumpsys gfxinfo`) and cold start (`am start -W` and "Fully drawn", which
+  the app reports when Home shows its rows). It only browses: nothing plays.
+  `--compile dm` installs as an update does (APK + `.dm`: ART compiles the
+  profile at install); `none` is a plain `adb install`. Raw dumps go to
+  `~/.cache/jamarr/perf/<label>/`. On a TV with an accessibility service
+  enabled, uiautomator can't read the screen and it waits fixed times.
+- The Baseline Profile (`tv/src/main/generated/baselineProfiles/`, committed)
+  comes from `tv-baselineprofile`, which drives the app through its main
+  journeys on an emulator signed in to a server. It plays music, so the
+  script refuses anything but an emulator. Regenerate it after big UI changes.
+- Release builds write `tv-release.dm` next to the APK (root
+  `build.gradle.kts`); `android_release.yml` attaches it as `jamarr-tv.dm`,
+  and the updater and `deploy-tv.sh --release` install it with the APK.

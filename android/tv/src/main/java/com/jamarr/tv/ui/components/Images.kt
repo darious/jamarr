@@ -78,3 +78,16 @@ fun ArtImage(
         onState = { loaded.value = it is AsyncImagePainter.State.Success },
     )
 }
+
+/**
+ * Starts loading the pictures of cards just past the focused one, decoded at the card's size, so they are in memory
+ * when focus gets there. Each hash is requested once per [seen] set.
+ */
+fun prefetchArt(context: coil3.PlatformContext, art: com.jamarr.tv.ArtUrls, sha1s: List<String?>, sizePx: Int, seen: MutableSet<String>) {
+    val loader = coil3.SingletonImageLoader.get(context)
+    for (sha in sha1s) {
+        if (sha.isNullOrBlank() || !seen.add(sha)) continue
+        val url = art.url(sha, sizePx) ?: continue
+        loader.enqueue(ImageRequest.Builder(context).data(url).size(sizePx, sizePx).precision(Precision.EXACT).build())
+    }
+}

@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -142,7 +143,7 @@ private fun HistoryPage() {
         Row(Modifier.fillMaxSize().padding(top = 14.dp)) {
           CompositionLocalProvider(LocalBringIntoViewSpec provides rememberEdgeSpec(40.dp, 40.dp)) {
             LazyColumn(
-                Modifier.weight(1f).fillMaxHeight().padding(start = JDimens.ContentStart - 8.dp).focusRestorer(),
+                Modifier.weight(1f).fillMaxHeight().padding(start = JDimens.ContentStart - 8.dp).focusRestorer().testTag("history"),
                 contentPadding = PaddingValues(bottom = 40.dp),
             ) {
                 item("chart") {

@@ -79,6 +79,8 @@ Everything runs through `uv` (backend/tui) or Docker Compose. Do not `pip instal
 | Reload Last.fm history into ListenBrainz | `... app.listenbrainz_import --user NAME --cutover ISO [--dry-run --report DIR] [--after UTS]` — runbook in `docs/guides/listenbrainz.md` |
 | Android lint+tests+APK | `android/test.sh` (add `RUN_ANDROID_INSTRUMENTATION=1` to require device tests) |
 | Google TV app on a device | `TV_ADB=<serial> android/tv/deploy-tv.sh [--release] [--no-start]` (never guesses a device) |
+| Google TV speed (frame times, cold start) | `TV_ADB=<serial> android/tv/perf.sh --compile dm` (benchmarkRelease build; only browses) |
+| Google TV Baseline Profile | `PROFILE_ADB=emulator-5554 android/tv/baseline-profile.sh` (emulator only: it plays music); commit the result |
 
 Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brings it up/down. Run a single test: `./test.sh tests/test_charts.py` (args forwarded to pytest).
 

@@ -32,7 +32,7 @@
         android:label="${appLabel}"
         android:supportsRtl="true"
         android:theme="@style/Theme.JamarrTv"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="${cleartext}">
         <!-- Lets simpleperf/Perfetto profile release builds on the TV. -->
         <profileable android:shell="true" tools:targetApi="29" />
 

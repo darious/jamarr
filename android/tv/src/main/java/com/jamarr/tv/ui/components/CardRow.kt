@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,7 +39,7 @@ fun CardRow(
     content: LazyListScope.() -> Unit,
 ) {
     Column(
-        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.padding(bottom = 6.dp),
+        modifier.testTag("card-row").graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.padding(bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (title != null) {
@@ -47,6 +51,9 @@ fun CardRow(
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberEdgeSpec(JDimens.ContentStart, JDimens.ContentEnd)) {
             LazyRow(
                 Modifier.fillMaxWidth().focusRestorer(),
+                // When the page prefetches this row (the next one down), compose every card that will show, not just
+                // the first two, so moving down doesn't compose the rest in that frame.
+                state = rememberLazyListState(prefetchStrategy = remember { LazyListPrefetchStrategy(nestedPrefetchItemCount = 8) }),
                 contentPadding = PaddingValues(start = JDimens.ContentStart, end = JDimens.ContentEnd, top = 2.dp, bottom = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(JDimens.CardGap),
                 content = content,
