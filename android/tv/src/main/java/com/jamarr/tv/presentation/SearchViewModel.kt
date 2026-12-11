@@ -29,7 +29,11 @@ class SearchViewModel(private val c: TvContainer) : ViewModel() {
     val recent: StateFlow<List<String>> = c.settings.recent.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private var job: Job? = null
 
-    fun setQuery(q: String, immediate: Boolean = false) {
+    /**
+     * [immediate] skips the typing pause; [remember] keeps the query in Recent when it finds something (a submitted,
+     * spoken or picked search; never the pauses while typing).
+     */
+    fun setQuery(q: String, immediate: Boolean = false, remember: Boolean = false) {
         mutable.value = mutable.value.copy(query = q)
         job?.cancel()
         if (q.isBlank()) {
@@ -47,11 +51,17 @@ class SearchViewModel(private val c: TvContainer) : ViewModel() {
                 Load.Failed(e.userMessage())
             }
             mutable.value = mutable.value.copy(results = result)
-            if (result is Load.Ready && (result.value.artists.isNotEmpty() || result.value.albums.isNotEmpty() || result.value.tracks.isNotEmpty())) {
+            if (remember && result is Load.Ready && (result.value.artists.isNotEmpty() || result.value.albums.isNotEmpty() || result.value.tracks.isNotEmpty())) {
                 c.settings.addRecentSearch(q)
             }
         }
     }
 
     fun setFilter(f: SearchFilter) { mutable.value = mutable.value.copy(filter = f) }
+
+    /** A result was opened or played: the query was worth keeping. */
+    fun remember() {
+        val q = mutable.value.query
+        if (q.isNotBlank()) viewModelScope.launch { c.settings.addRecentSearch(q) }
+    }
 }

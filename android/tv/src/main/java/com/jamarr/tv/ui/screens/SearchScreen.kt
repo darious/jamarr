@@ -21,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.jamarr.tv.ui.components.code
+import com.jamarr.tv.ui.components.isDown
+import com.jamarr.tv.ui.shell.LocalShellFocus
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,13 +76,20 @@ fun SearchScreen() {
             Modifier.padding(start = JDimens.ContentStart, top = JDimens.ContentTop),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val shell = LocalShellFocus.current
             TvTextField(
-                ui.query, { vm.setQuery(it) }, "Artists, albums, tracks", Modifier.width(550.dp),
+                ui.query, { vm.setQuery(it) }, "Artists, albums, tracks",
+                // Left from the field goes to the strip (focus search would land on Recent, below it).
+                Modifier.width(550.dp).onPreviewKeyEvent { e ->
+                    if (e.code != android.view.KeyEvent.KEYCODE_DPAD_LEFT || shell == null) return@onPreviewKeyEvent false
+                    if (e.isDown) shell.strip.focus()
+                    true
+                },
                 label = "Search your library", height = 36.dp, leadingIcon = JIcons.Search, imeAction = ImeAction.Search,
-                requester = field, testTag = "search", onDone = { vm.setQuery(it, immediate = true) },
+                requester = field, testTag = "search", onDone = { vm.setQuery(it, immediate = true, remember = true) },
             )
             if (voice != null) {
-                RoundButton(JIcons.Mic, "Voice search", { voice { text -> vm.setQuery(text, immediate = true) } }, size = 36.dp, iconSize = 15.dp, idleColor = JColors.Accent)
+                RoundButton(JIcons.Mic, "Voice search", { voice { text -> vm.setQuery(text, immediate = true, remember = true) } }, size = 36.dp, iconSize = 15.dp, idleColor = JColors.Accent)
             }
         }
         Row(Modifier.padding(start = JDimens.ContentStart, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -89,7 +100,7 @@ fun SearchScreen() {
                 if (recent.isNotEmpty()) {
                     SectionLabel("Recent", Modifier.padding(start = 8.dp, bottom = 5.dp))
                     recent.forEach { q ->
-                        FocusSurface({ vm.setQuery(q, immediate = true) }, Modifier.fillMaxWidth().height(26.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { focused ->
+                        FocusSurface({ vm.setQuery(q, immediate = true, remember = true) }, Modifier.fillMaxWidth().height(26.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { focused ->
                             androidx.tv.material3.Icon(JIcons.Clock, null, Modifier.width(10.dp), tint = if (focused) JColors.OnFocus else JColors.Subtle)
                             Box(Modifier.width(7.dp))
                             Text(q, style = J.type.body, color = if (focused) JColors.OnFocus else JColors.Muted, maxLines = 1)
@@ -108,7 +119,7 @@ fun SearchScreen() {
                     null -> EmptyNote("Type to search your library.")
                     Load.Loading -> EmptyNote("Searching…")
                     is Load.Failed -> ErrorNote(r.message, { vm.setQuery(ui.query, immediate = true) })
-                    is Load.Ready -> Results(r.value, ui.filter)
+                    is Load.Ready -> Results(r.value, ui.filter, vm::remember)
                 }
             }
         }
@@ -116,7 +127,7 @@ fun SearchScreen() {
 }
 
 @Composable
-private fun Results(r: SearchResponse, filter: SearchFilter) {
+private fun Results(r: SearchResponse, filter: SearchFilter, onPicked: () -> Unit) {
     val actions = LocalActions.current
     val tracks = r.tracks.map { it.toQueueTrack() }
     if (r.artists.isEmpty() && r.albums.isEmpty() && tracks.isEmpty()) { EmptyNote("Nothing found."); return }
@@ -129,7 +140,7 @@ private fun Results(r: SearchResponse, filter: SearchFilter) {
                     shown.forEachIndexed { i, t ->
                         TrackRow(
                             null, t.title, listOfNotNull(t.artist, t.album).joinToString(" · "),
-                            onClick = { actions.play(tracks, tracks.indexOf(t)) },
+                            onClick = { onPicked(); actions.play(tracks, tracks.indexOf(t)) },
                             artSha1 = t.artSha1, artKey = t.album ?: t.title,
                             trailing = listOf(formatDuration(t.durationSeconds)), trailingWidths = listOf(40.dp),
                             onLongClick = { actions.openMenu(TrackMenuTarget(t, tracks, i)) },
@@ -144,7 +155,7 @@ private fun Results(r: SearchResponse, filter: SearchFilter) {
                     items(r.albums, key = { it.mbid ?: "${it.artist}/${it.title}" }) { a ->
                         AlbumTile(
                             a.title, a.artist, a.artSha1, a.mbid ?: a.title,
-                            onClick = { actions.openAlbum(a.mbid, a.title, a.artist) },
+                            onClick = { onPicked(); actions.openAlbum(a.mbid, a.title, a.artist) },
                             size = 100.dp,
                             onLongClick = { actions.albumMenu(a.mbid, a.title, a.artist, a.artSha1) },
                             onPlay = { actions.album(a.mbid, a.title, a.artist, Actions.How.Play) },
@@ -158,7 +169,7 @@ private fun Results(r: SearchResponse, filter: SearchFilter) {
                 CardRow("Artists", Modifier.padding(start = 2.dp)) {
                     items(r.artists, key = { it.mbid ?: it.name }) { a ->
                         ArtistTile(
-                            a.name, null, a.artSha1, a.mbid ?: a.name, onClick = { actions.openArtist(a.mbid, a.name) }, size = 80.dp,
+                            a.name, null, a.artSha1, a.mbid ?: a.name, onClick = { onPicked(); actions.openArtist(a.mbid, a.name) }, size = 80.dp,
                             onLongClick = { actions.artistMenu(a.mbid, a.name, a.artSha1) },
                             onPlay = { actions.artist(a.mbid, a.name, Actions.How.Play) },
                         )
