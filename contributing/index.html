@@ -2062,8 +2062,9 @@ through Docker Compose.</p>
 ./test-web.sh<span class="w">                   </span><span class="c1"># frontend: vitest + svelte-check + css lint + build</span>
 </code></pre></div>
 <h2 id="linting">Linting<a class="headerlink" href="#linting" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>./lint.sh<span class="w">           </span><span class="c1"># ruff (Python) + svelte-check + css</span>
-./lint.sh<span class="w"> </span>python<span class="w">    </span><span class="c1"># Python only</span>
+<div class="highlight"><pre><span></span><code>./lint.sh<span class="w">           </span><span class="c1"># ruff + ty (Python) + svelte-check + css</span>
+./lint.sh<span class="w"> </span>python<span class="w">    </span><span class="c1"># Python only (ruff + ty)</span>
+./lint.sh<span class="w"> </span>ty<span class="w">        </span><span class="c1"># ty type check only</span>
 </code></pre></div>
 <h2 id="conventions">Conventions<a class="headerlink" href="#conventions" title="Permanent link">&para;</a></h2>
 <ul>
