@@ -37,6 +37,10 @@ app/                 backend (Python)
 web/src/             SvelteKit: routes/ (activate,album,artist,charts,discovery,
                      history,login,playlists,queue,renderers,settings) + lib/
 tui/jamarr_tui/      api, art, playback, screens, widgets
+android/core/api/    :core:api (plain JVM): JamarrApiClient, DTOs, cookie jar, TokenHolder
+                     (packages com.jamarr.android.data/auth, shared by phone + TV)
+android/core/playback/ :core:playback: StreamUrlResolver, error/quality policies,
+                     PlayThresholdTracker (com.jamarr.android.playback/history)
 android/app/src/main/java/com/jamarr/android/
                      ui/ data/ auth/ cast/ upnp/ renderer/
   playback/          ExoPlayer + MediaLibraryService (Android Auto), stream URL
