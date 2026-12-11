@@ -138,7 +138,11 @@ browser that is already signed in.
 3. On `/activate` the signed-in user sees the device's name, address and age
    (`GET /api/auth/device?user_code=`) and approves or denies it
    (`POST /api/auth/device/approve` / `deny`). Signed-out users go through
-   `/login?next=…` and come back.
+   `/login?next=…` and come back. The name is whatever the device sent, so the
+   page also warns when the code was requested from another network than the
+   browser (`same_network`: same address, or both in one private /24): a code
+   started elsewhere and sent as a link is how device-code phishing works
+   (RFC 8628 §5.4).
 4. The TV polls `POST /api/auth/device/poll` every `interval` seconds:
    202 `authorization_pending`, 429 `slow_down` (polling too fast),
    403 `access_denied`, 410 `expired_token` (unknown, expired or used).

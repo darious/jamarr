@@ -105,12 +105,22 @@
     {:else if step === "confirm" && device}
       <div class="space-y-5">
         <p class="text-default">
-          Sign in <strong>{device.client_name || "a device"}</strong> as
+          Sign in this device as
           <strong>{$currentUser?.display_name || $currentUser?.username}</strong>?
         </p>
+        {#if !device.same_network}
+          <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" role="alert">
+            This code was requested from a different network than this browser
+            ({device.ip || "unknown address"}). Don't approve it unless you are
+            signing in a device there yourself: someone may have sent you this link
+            to get into your account.
+          </div>
+        {/if}
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt class="text-subtle">Code</dt>
           <dd class="font-mono text-default">{device.user_code}</dd>
+          <dt class="text-subtle">Device says</dt>
+          <dd class="text-default">{device.client_name || "(no name)"}</dd>
           {#if device.ip}
             <dt class="text-subtle">Address</dt>
             <dd class="text-default">{device.ip}</dd>
@@ -119,8 +129,9 @@
           <dd class="text-default">{since(device.created_at)}</dd>
         </dl>
         <p class="text-sm text-muted">
-          Only approve a device you are setting up yourself. It gets the same
-          access to your library and history as this browser.
+          Approve only if a device in front of you is showing this code right
+          now. It gets the same access to your library and history as this
+          browser.
         </p>
         <div class="flex gap-3">
           <TabButton active onClick={() => decide(true)} disabled={busy} className="flex-1 justify-center">
