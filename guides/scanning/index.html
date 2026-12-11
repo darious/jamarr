@@ -1306,8 +1306,6 @@
       
         
       
-        
-      
     
     
     
@@ -1388,34 +1386,6 @@
 
               
             
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/scanner-cli/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Scanner CLI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
               
             
               
@@ -1786,6 +1756,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scheduling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#audio-analysis-loudness-replaygain-bpm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1794,30 +1775,13 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Audio analysis (loudness, ReplayGain, BPM)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#scheduling-it" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Scheduling it
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
-  <a href="#scanning-from-the-uiapi" class="md-nav__link">
+  <a href="#api" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Scanning from the UI/API
+        API
       
     </span>
   </a>
@@ -1999,6 +1963,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scheduling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#audio-analysis-loudness-replaygain-bpm" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2007,30 +1982,13 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Audio analysis (loudness, ReplayGain, BPM)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#scheduling-it" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Scheduling it
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
-  <a href="#scanning-from-the-uiapi" class="md-nav__link">
+  <a href="#api" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Scanning from the UI/API
+        API
       
     </span>
   </a>
@@ -2064,54 +2022,67 @@
 
 <h1 id="scanning-a-library">Scanning a Library<a class="headerlink" href="#scanning-a-library" title="Permanent link">&para;</a></h1>
 <p>Jamarr ingests music in two phases: a fast tag scan, then external metadata
-enrichment. Rationale: <a href="../../architecture/decisions/0005-scanner-two-phase/">ADR-0005</a>.
-Full command/flag reference: <a href="../../reference/scanner-cli/">Scanner CLI</a>.</p>
+enrichment. Rationale: <a href="../../architecture/decisions/0005-scanner-two-phase/">ADR-0005</a>.</p>
+<p>Scans run inside the server and are started from the web UI (an admin account
+is required): <strong>Settings → Library</strong>. Progress and log lines stream into the
+same page.</p>
 <h2 id="first-scan">First scan<a class="headerlink" href="#first-scan" title="Permanent link">&para;</a></h2>
-<p>In production, run inside the container:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>jamarr<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>scan
-docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>jamarr<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata
-</code></pre></div>
-<p>In a dev checkout you can run directly:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>scan
-uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata
-</code></pre></div>
+<p>On <strong>Settings → Library</strong>, tick <strong>Scan All (Full Refresh)</strong> and press
+<strong>Start</strong>. That runs both phases in order:</p>
 <ol>
-<li><strong><code>scan</code></strong> walks <code>MUSIC_PATH</code>, reads tags, and creates tracks/artists/albums
-   with MusicBrainz IDs. Fast — your library is browsable as soon as this
-   finishes.</li>
-<li><strong><code>metadata</code></strong> fills bios, artwork, sort names, and external links from
+<li><strong>Filesystem</strong> walks <code>MUSIC_PATH</code>, reads tags, and creates
+   tracks/artists/albums with MusicBrainz IDs. Fast — your library is
+   browsable as soon as this finishes.</li>
+<li><strong>Metadata</strong> fills bios, artwork, sort names, and external links from
    MusicBrainz/Spotify/etc. Only blank fields are filled; tag-based names are
-   never overwritten. Multi-artist names that were blank after <code>scan</code> get
-   resolved here.</li>
+   never overwritten. Multi-artist names that were blank after the filesystem
+   pass get resolved here.</li>
 </ol>
 <h2 id="common-tasks">Common tasks<a class="headerlink" href="#common-tasks" title="Permanent link">&para;</a></h2>
-<p>Scan one folder, forcing a full re-read:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>scan<span class="w"> </span>--path<span class="w"> </span><span class="s2">"/music/New Added"</span><span class="w"> </span>--force
-</code></pre></div>
-<p>Re-enrich a single artist:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata<span class="w"> </span>--artist<span class="w"> </span><span class="s2">"Bear's Den"</span>
-uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata<span class="w"> </span>--mbid<span class="w"> </span>ef5aab86-887d-4fc2-a883-431ef017175a
-</code></pre></div>
-<p>Refresh only external links, or only bio + images:</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata<span class="w"> </span>--links-only
-uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata<span class="w"> </span>--bio-only
-</code></pre></div>
-<p>Remove orphans (files gone from disk, empty artists/albums, unused artwork):</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>prune
-</code></pre></div>
-<p>Everything at once (<code>scan</code> → <code>metadata</code> → <code>prune</code>):</p>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>full
-</code></pre></div>
-<p>Add <code>-v</code> / <code>--verbose</code> to any command for debug logging.</p>
+<p>All on <strong>Settings → Library</strong>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">To…</th>
+<th style="text-align: left;">Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Scan one folder, re-reading every tag</td>
+<td style="text-align: left;">Set <strong>Library Path</strong>, tick <strong>Force rescan</strong>, tick <strong>Scan &amp; add/update files</strong>, <strong>Start</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Re-enrich one artist</td>
+<td style="text-align: left;">Fill <strong>Artist filter</strong> or <strong>MusicBrainz ID</strong>, tick the metadata options you want, <strong>Start</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Refresh only some metadata</td>
+<td style="text-align: left;">Tick just the sources you need (bios, artwork, links via artist metadata, top tracks, singles, similar artists, album metadata)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Skip data you already have</td>
+<td style="text-align: left;">Tick <strong>Missing only</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Remove orphans (files gone from disk, empty artists/albums, unused artwork)</td>
+<td style="text-align: left;"><strong>Prune Library</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="scheduling">Scheduling<a class="headerlink" href="#scheduling" title="Permanent link">&para;</a></h2>
+<p><strong>Settings → Scheduler</strong> runs jobs on a cron schedule — full library scan,
+artist refresh, missing albums, charts, audio analysis, ListenBrainz sync.
+Any scheduled task can also be run on demand from there.</p>
 <h2 id="audio-analysis-loudness-replaygain-bpm">Audio analysis (loudness, ReplayGain, BPM)<a class="headerlink" href="#audio-analysis-loudness-replaygain-bpm" title="Permanent link">&para;</a></h2>
 <p>Tag scans never open the audio itself. A second, separate pass decodes each file
 with ffmpeg and stores the results in <code>track_audio_analysis</code> — this is what
 feeds playback loudness normalization, so <strong>until a track has been analysed it
 plays back un-normalized</strong>.</p>
-<p>Run every phase (in production):</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>jamarr<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>audio-analysis<span class="w"> </span>--phase<span class="w"> </span>all
-</code></pre></div>
-<p>Phases, in order:</p>
+<p>The pass is <strong>not</strong> automatic — nothing triggers it after a library scan. Add a
+schedule under <strong>Settings → Scheduler</strong> using the <strong>Audio Analysis (All
+Phases)</strong> job, which runs phases 1–4 over whatever still needs them. A nightly
+run after your scan job works well; run it once by hand after the first scan.</p>
 <table>
 <thead>
 <tr>
@@ -2138,22 +2109,11 @@ plays back un-normalized</strong>.</p>
 </tr>
 </tbody>
 </table>
-<p>Loudness normalization only needs phase 1 (phase 2 adds album-mode gain), so
-<code>--phase 1</code> is enough if that is all you are after.</p>
-<p>The first full-library run is long — it decodes every file. Chunk it and repeat
-until nothing is selected:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>jamarr<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>audio-analysis<span class="w"> </span>--phase<span class="w"> </span>all<span class="w"> </span>--limit<span class="w"> </span><span class="m">500</span>
-</code></pre></div>
-<p>Results are cached per track against <code>track_quick_hash</code> and the analysis
-version, so re-runs skip anything already current and only pick up new or
-changed files. That makes the command safe to repeat and safe to interrupt.</p>
-<p>Full flag list: <a href="../../reference/scanner-cli/#audio-analysis">Scanner CLI → <code>audio-analysis</code></a>.</p>
-<h3 id="scheduling-it">Scheduling it<a class="headerlink" href="#scheduling-it" title="Permanent link">&para;</a></h3>
-<p>The pass is <strong>not</strong> automatic — nothing triggers it after a library scan. To
-keep it current, add a schedule in the web UI under <strong>Settings → Scheduler</strong>
-using the <strong>Audio Analysis (All Phases)</strong> job, which runs phases 1–4 over
-whatever still needs them. A nightly cron after your scan job works well.</p>
-<p>Tuning lives in <code>config.yaml</code> (both the CLI and the scheduled job read it):</p>
+<p>The first full-library run is long — it decodes every file. Results are cached
+per track against <code>track_quick_hash</code> and the analysis version, so re-runs skip
+anything already current and only pick up new or changed files. That makes the
+job safe to repeat and safe to stop.</p>
+<p>Tuning lives in <code>config.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">audio_analysis</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">batch_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25</span><span class="w"> </span><span class="c1"># DB rows selected per batch</span>
 <span class="w">  </span><span class="nt">concurrency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w"> </span><span class="c1"># ffmpeg analyses run at once</span>
@@ -2162,9 +2122,12 @@ whatever still needs them. A nightly cron after your scan job works well.</p>
 <p><code>concurrency</code> is the one to raise on a machine with spare cores — analysis is
 ffmpeg-bound. Progress is logged (throttled to once a minute per phase) to the
 app log, and each phase logs its final counts.</p>
-<h2 id="scanning-from-the-uiapi">Scanning from the UI/API<a class="headerlink" href="#scanning-from-the-uiapi" title="Permanent link">&para;</a></h2>
-<p>The web UI triggers scans via <code>POST /api/library/scan</code> and streams progress over
-SSE (<code>GET /api/library/events</code>). These run the same pipeline as the CLI.</p>
+<h2 id="api">API<a class="headerlink" href="#api" title="Permanent link">&para;</a></h2>
+<p>The UI drives <code>POST /api/library/scan</code> (<code>type</code>: <code>filesystem</code>, <code>metadata</code>,
+<code>full</code>, <code>prune</code>, <code>missing_albums</code>) and streams progress over SSE
+(<code>GET /api/library/events</code>); <code>POST /api/library/cancel</code> stops a running scan.
+Scheduled tasks run on demand via <code>POST /api/scheduler/tasks/{task_id}/run</code>.
+See the <a href="../../reference/api/">API reference</a>.</p>
 
 
 

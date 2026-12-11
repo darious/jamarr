@@ -1396,8 +1396,6 @@
       
         
       
-        
-      
     
     
     
@@ -1478,34 +1476,6 @@
 
               
             
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../reference/scanner-cli/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Scanner CLI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
               
             
               
@@ -2024,7 +1994,9 @@ Qobuz). Doing both in one pass means a full scan is gated by the slowest externa
 API, and a transient API failure can stall ingesting files that are already on
 disk.</p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
-<p>Split scanning into two CLI phases (<code>app/scanner/cli.py</code>):</p>
+<p>Split scanning into two phases (originally CLI subcommands in
+<code>app/scanner/cli.py</code>; the CLI was removed in December 2026 and the phases run
+from <strong>Settings → Library</strong> / <code>POST /api/library/scan</code> and the scheduler):</p>
 <ol>
 <li><strong><code>scan</code></strong> — walk the filesystem, extract tags (mutagen), detect changes via
    <code>mtime</code>, and populate tracks/artists/albums + MusicBrainz IDs. Fast and

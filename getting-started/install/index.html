@@ -623,10 +623,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-scan-your-library" class="md-nav__link">
+  <a href="#4-open-the-ui" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Scan your library
+        4. Open the UI
       
     </span>
   </a>
@@ -634,10 +634,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-open-the-ui" class="md-nav__link">
+  <a href="#5-scan-your-library" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Open the UI
+        5. Scan your library
       
     </span>
   </a>
@@ -1435,8 +1435,6 @@
       
         
       
-        
-      
     
     
     
@@ -1517,34 +1515,6 @@
 
               
             
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/scanner-cli/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Scanner CLI
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
               
             
               
@@ -2026,10 +1996,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-scan-your-library" class="md-nav__link">
+  <a href="#4-open-the-ui" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Scan your library
+        4. Open the UI
       
     </span>
   </a>
@@ -2037,10 +2007,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-open-the-ui" class="md-nav__link">
+  <a href="#5-scan-your-library" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Open the UI
+        5. Scan your library
       
     </span>
   </a>
@@ -2162,14 +2132,12 @@ including per-renderer overrides, are in <code>config.yaml</code>
 <p>Database migrations apply when the app starts, so this is also the upgrade
 command. To pin a version instead of <code>latest</code>, change the image tag in
 <code>docker-compose.yml</code> (for example <code>ghcr.io/darious/jamarr:1.14.0</code>).</p>
-<h2 id="4-scan-your-library">4. Scan your library<a class="headerlink" href="#4-scan-your-library" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>jamarr<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>scan
-docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>jamarr<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>app.scanner.cli<span class="w"> </span>metadata
-</code></pre></div>
-<p>Full command reference: <a href="../../reference/scanner-cli/">Scanner CLI</a> ·
-walkthrough: <a href="../../guides/scanning/">Scanning a Library</a>.</p>
-<h2 id="5-open-the-ui">5. Open the UI<a class="headerlink" href="#5-open-the-ui" title="Permanent link">&para;</a></h2>
+<h2 id="4-open-the-ui">4. Open the UI<a class="headerlink" href="#4-open-the-ui" title="Permanent link">&para;</a></h2>
 <p><code>http://your-server-ip:8111</code></p>
+<h2 id="5-scan-your-library">5. Scan your library<a class="headerlink" href="#5-scan-your-library" title="Permanent link">&para;</a></h2>
+<p>Sign in as an admin, and on <strong>Settings → Library</strong> tick
+<strong>Scan All (Full Refresh)</strong> and press <strong>Start</strong>. Walkthrough:
+<a href="../../guides/scanning/">Scanning a Library</a>.</p>
 <h2 id="upgrading">Upgrading<a class="headerlink" href="#upgrading" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>pull<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
