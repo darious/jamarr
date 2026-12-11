@@ -27,6 +27,9 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    // Pinned so local builds and CI use the same build-tools (AGENTS.md);
+    // AGP's own default lags behind (36.0.0 for AGP 9.5).
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.jamarr.android"

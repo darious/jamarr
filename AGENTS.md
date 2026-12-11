@@ -288,7 +288,8 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   "platforms;android-37.2" "build-tools;37.0.0" "emulator"
   "system-images;android-36;google_apis;x86_64"` (~2 GiB). Last known-good set:
   JDK 21.0.12+8, cmdline-tools 22.0, platform-tools 37.0.1, build-tools 37.0.0,
-  emulator 37.1.11. `sdkmanager` and `avdmanager` live in
+  emulator 37.1.11. CI (`android_build.yml`, `android_release.yml`) uses the same
+  JDK 21 + build-tools 37.0.0; `buildToolsVersion` is pinned in `app/build.gradle.kts`. `sdkmanager` and `avdmanager` live in
   `~/Android/Sdk/cmdline-tools/latest/bin` and are not on PATH; `sdkmanager` warns
   that it is deprecated in favour of the `android` CLI, but still works.
 - Headless emulator UI check (dev box has no DISPLAY): AVD `jamarr36`
