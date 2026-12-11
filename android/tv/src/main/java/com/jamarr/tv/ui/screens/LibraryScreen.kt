@@ -124,6 +124,7 @@ private fun RowScope.HistoryControls() {
     Chip(filter.range.label, true, { vm.setFilter(filter.copy(range = filter.range.next(HistoryRange.entries))) }, trailing = JIcons.ChevronDown)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryPage() {
     val c = LocalContainer.current
@@ -139,6 +140,7 @@ private fun HistoryPage() {
 
     LoadContent(state, vm::reload) { p ->
         Row(Modifier.fillMaxSize().padding(top = 14.dp)) {
+          CompositionLocalProvider(LocalBringIntoViewSpec provides rememberEdgeSpec(40.dp, 40.dp)) {
             LazyColumn(
                 Modifier.weight(1f).fillMaxHeight().padding(start = JDimens.ContentStart - 8.dp).focusRestorer(),
                 contentPadding = PaddingValues(bottom = 40.dp),
@@ -174,6 +176,7 @@ private fun HistoryPage() {
                     )
                 }
             }
+          }
             TopPanel(p.stats, memory, Modifier.width(310.dp).fillMaxHeight().padding(start = 16.dp, end = JDimens.ContentEnd, bottom = 20.dp))
         }
         RestoreFocus(memory, first, p.filter)

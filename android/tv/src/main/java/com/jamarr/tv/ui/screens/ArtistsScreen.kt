@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
+import com.jamarr.tv.ui.components.tryFocus
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,15 +110,20 @@ fun ArtistsScreen() {
 /** The A–Z rail: OK on a letter shows its artists. */
 @Composable
 private fun LetterRail(letters: List<String>, selected: String?, onPick: (String) -> Unit) {
+    // Coming into the rail from the grid lands on the chosen letter, not whichever is level with the card.
+    val chosen = remember { FocusRequester() }
     LazyColumn(
-        Modifier.width(36.dp).fillMaxHeight().padding(end = 14.dp).focusRestorer(),
+        Modifier.width(36.dp).fillMaxHeight().padding(end = 14.dp)
+            .focusProperties { onEnter = { chosen.tryFocus() } }
+            .focusGroup(),
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(bottom = 30.dp),
     ) {
         items(letters) { l ->
             val isSelected = l == selected
             FocusSurface(
-                { onPick(l) }, Modifier.size(20.dp, 17.dp), shape = JShapes.Pill, selected = isSelected,
+                { onPick(l) }, Modifier.size(20.dp, 17.dp).then(if (isSelected) Modifier.focusRequester(chosen) else Modifier),
+                shape = JShapes.Pill, selected = isSelected,
                 selectedColor = JColors.Accent,
             ) { focused ->
                 Text(
