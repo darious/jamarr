@@ -34,8 +34,8 @@ app/                 backend (Python)
   db.py config.py logging_conf.py scheduler.py charts.py playlist.py upnp.py
   listenbrainz.py (client) listenbrainz_submissions.py (queue) listenbrainz_sync.py
   listenbrainz_import.py (Last.fm reload CLI) lastfm_archive.py (archive matching CLI)
-web/src/             SvelteKit: routes/ (album,artist,charts,discovery,history,
-                     login,playlists,queue,renderers,settings) + lib/
+web/src/             SvelteKit: routes/ (activate,album,artist,charts,discovery,
+                     history,login,playlists,queue,renderers,settings) + lib/
 tui/jamarr_tui/      api, art, playback, screens, widgets
 android/app/src/main/java/com/jamarr/android/
                      ui/ data/ auth/ cast/ upnp/ renderer/

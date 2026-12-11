@@ -147,3 +147,33 @@ async def test_inactive_user_is_refused_at_poll(auth_client: AsyncClient, db):
 
     poll = await _poll(auth_client, started["device_code"])
     assert poll.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "a,b,same",
+    [
+        ("192.168.50.10", "192.168.50.20", True),   # one LAN
+        ("203.0.113.7", "203.0.113.7", True),      # one public IP (NAT)
+        ("192.168.50.10", "192.168.51.20", False),  # another subnet
+        ("203.0.113.7", "198.51.100.2", False),    # elsewhere on the internet
+        ("10.0.0.5", "203.0.113.7", False),
+        (None, "192.168.50.1", False),
+        ("unknown", "192.168.50.1", False),
+    ],
+)
+def test_same_network(a, b, same):
+    from app.api.auth import _same_network
+
+    assert _same_network(a, b) is same
+
+
+@pytest.mark.asyncio
+async def test_lookup_says_whether_the_device_is_on_this_network(auth_client: AsyncClient, db):
+    started = await _start(auth_client)
+    lookup = await auth_client.get("/api/auth/device", params={"user_code": started["user_code"]})
+    # The test client is the same address that started the code.
+    assert lookup.json()["same_network"] is True
+
+    await db.execute("UPDATE auth_device_code SET ip = '198.51.100.2'")
+    lookup = await auth_client.get("/api/auth/device", params={"user_code": started["user_code"]})
+    assert lookup.json()["same_network"] is False

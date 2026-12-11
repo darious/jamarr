@@ -1,5 +1,6 @@
 from typing import Optional
 from datetime import datetime, timezone, timedelta
+import ipaddress
 import logging
 import os
 import secrets
@@ -320,11 +321,32 @@ class DeviceDecisionBody(BaseModel):
     user_code: str = Field(min_length=1, max_length=20)
 
 
-def _device_code_view(row: asyncpg.Record) -> dict:
+def _same_network(a: Optional[str], b: Optional[str]) -> bool:
+    """Whether two client addresses look like one household: the same address
+    (one public IP behind NAT) or both private IPv4 in the same /24 (a LAN)."""
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    try:
+        ia, ib = ipaddress.ip_address(a), ipaddress.ip_address(b)
+    except ValueError:
+        return False
+    if ia.version != 4 or ib.version != 4 or not (ia.is_private and ib.is_private):
+        return False
+    return ipaddress.ip_network(f"{a}/24", strict=False) == ipaddress.ip_network(f"{b}/24", strict=False)
+
+
+def _device_code_view(row: asyncpg.Record, request: Request) -> dict:
+    """What /activate shows before approving. ``client_name`` is whatever the
+    device sent, so the page also says whether the device asked from the same
+    network as this browser: a code started elsewhere and sent as a link is how
+    device-code phishing works (RFC 8628 §5.4)."""
     return {
         "user_code": format_user_code(row["user_code"]),
         "client_name": row["client_name"],
         "ip": row["ip"],
+        "same_network": _same_network(row["ip"], get_client_ip(request)),
         "created_at": row["created_at"].isoformat(),
         "expires_at": row["expires_at"].isoformat(),
     }
@@ -462,7 +484,7 @@ async def device_lookup(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="That code is wrong or has expired.",
         )
-    return _device_code_view(row)
+    return _device_code_view(row, request)
 
 
 async def _decide_device_code(
@@ -508,7 +530,7 @@ async def _decide_device_code(
         username=user["username"],
         client_name=row["client_name"],
     )
-    return _device_code_view(row)
+    return _device_code_view(row, request)
 
 
 @router.post("/api/auth/device/approve")

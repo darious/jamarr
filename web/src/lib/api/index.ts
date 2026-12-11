@@ -298,6 +298,8 @@ export interface DeviceCodeInfo {
     user_code: string;
     client_name: string | null;
     ip: string | null;
+    /** The device asked from this browser's network (same address, or the same private /24). */
+    same_network: boolean;
     created_at: string;
     expires_at: string;
 }
