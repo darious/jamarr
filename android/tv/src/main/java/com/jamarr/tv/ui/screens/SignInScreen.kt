@@ -81,7 +81,7 @@ fun SignInScreen() {
             when (val s = ui) {
                 is SignInUi.Server -> ServerStep(s, vm::connect)
                 is SignInUi.Code -> CodeStep(s, vm::changeServer, vm::usePassword)
-                is SignInUi.Password -> PasswordStep(s, vm::signInWithPassword, vm::useCode)
+                is SignInUi.Password -> PasswordStep(s, vm::signInWithPassword, vm::useCode, vm::changeServer)
             }
         }
     }
@@ -161,19 +161,24 @@ private fun Step(n: String, text: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PasswordStep(s: SignInUi.Password, onSignIn: (String, String) -> Unit, onUseCode: () -> Unit) {
+private fun PasswordStep(s: SignInUi.Password, onSignIn: (String, String) -> Unit, onUseCode: () -> Unit, onChangeServer: () -> Unit) {
     var user by rememberSaveable { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     val field = remember { FocusRequester() }
     LaunchedEffect(Unit) { field.requestFocusWhenReady() }
     Column(Modifier.padding(top = 30.dp).width(420.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Sign in with your Jamarr username and password", style = J.type.rowTitle, color = JColors.Muted)
+        Text(
+            if (s.codeless) "This server doesn't offer sign-in by code yet. Sign in with your username and password."
+            else "Sign in with your Jamarr username and password",
+            style = J.type.rowTitle, color = JColors.Muted,
+        )
         TvTextField(user, { user = it }, "Username or email", Modifier.fillMaxWidth(), height = 32.dp, imeAction = ImeAction.Next, requester = field)
         TvTextField(pass, { pass = it }, "Password", Modifier.fillMaxWidth(), height = 32.dp, password = true, imeAction = ImeAction.Done, onDone = { onSignIn(user, pass) })
         if (s.error != null) Text(s.error, style = J.type.body, color = JColors.Down)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(if (s.busy) "Signing in…" else "Sign in", null, { if (!s.busy) onSignIn(user, pass) }, primary = true)
-            PillButton("Use a code instead", null, onUseCode)
+            if (!s.codeless) PillButton("Use a code instead", null, onUseCode)
+            PillButton("Change server", null, onChangeServer)
         }
     }
 }

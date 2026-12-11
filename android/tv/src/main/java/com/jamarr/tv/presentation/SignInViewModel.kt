@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jamarr.android.data.DevicePoll
+import com.jamarr.android.data.JamarrApiException
 import com.jamarr.tv.TvContainer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -25,8 +26,13 @@ sealed interface SignInUi {
         val expiresAtMs: Long,
         val denied: Boolean = false,
     ) : SignInUi
-    /** Username and password, typed with the remote. */
-    data class Password(val server: String, val error: String? = null, val busy: Boolean = false) : SignInUi
+    /** Username and password, typed with the remote. [codeless]: the server has no sign-in by code (older Jamarr). */
+    data class Password(
+        val server: String,
+        val error: String? = null,
+        val busy: Boolean = false,
+        val codeless: Boolean = false,
+    ) : SignInUi
 }
 
 /**
@@ -63,6 +69,7 @@ class SignInViewModel(private val c: TvContainer) : ViewModel() {
 
     fun changeServer() {
         job?.cancel()
+        if (mutable.value is SignInUi.Password && (mutable.value as SignInUi.Password).busy) return
         val current = (mutable.value as? SignInUi.Code)?.server ?: (mutable.value as? SignInUi.Password)?.server ?: "https://"
         mutable.value = SignInUi.Server(current)
     }
@@ -101,6 +108,14 @@ class SignInViewModel(private val c: TvContainer) : ViewModel() {
                     c.api.startDeviceSignIn(server, "Jamarr TV · ${Build.MODEL}")
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: JamarrApiException) {
+                    // A server from before sign-in by code: the password form is the only way in.
+                    if (e.statusCode == 404 || e.statusCode == 405) {
+                        mutable.value = SignInUi.Password(server, codeless = true)
+                    } else {
+                        mutable.value = SignInUi.Server(server, e.userMessage())
+                    }
+                    return@launch
                 } catch (e: Exception) {
                     mutable.value = SignInUi.Server(server, e.userMessage())
                     return@launch
