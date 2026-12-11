@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google TV home-screen banner (320 x 180 dp): the Jamarr logo on the app's base colour. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp">
+    <item>
+        <shape android:shape="rectangle"><solid android:color="#0F1119" /></shape>
+    </item>
+    <!-- 272 x 132 dp: the logo's own 2.07 aspect ratio, so "fill" does not distort it. -->
+    <item android:left="24dp" android:right="24dp" android:top="24dp" android:bottom="24dp">
+        <bitmap android:src="@drawable/banner_logo" android:gravity="fill" android:filter="true" />
+    </item>
+</layer-list>

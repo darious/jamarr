@@ -104,6 +104,7 @@ nav:
       - Web: clients/web.md
       - TUI: clients/tui.md
       - Android: clients/android.md
+      - Google TV: clients/tv.md
   - Guides:
       - Scanning a Library: guides/scanning.md
       - ListenBrainz: guides/listenbrainz.md

@@ -51,6 +51,9 @@ android/app/src/main/java/com/jamarr/android/
   data/ConnectivityMonitor.kt  offline state (network + /api/health probe +
                      manual switch); offline UI = Downloads screens
   history/           plays made offline (own Room db) -> POST /api/history/offline
+android/tv/          :tv, Jamarr for Google TV (com.jamarr.tv): Compose for TV, own
+                     MediaSessionService player, device-code sign-in, GitHub-release
+                     updater (updates/), deploy-tv.sh; docs/clients/tv.md
 migrations/          NNN_*.sql  (raw SQL; auto-applied on app startup)
 tests/               pytest: api/ auth/ integration/ scanner/ unit/ + top-level
 docs/                outline.md, DATABASE_SCHEMA.md, api.md, auth.md, scanner.md,
@@ -75,6 +78,7 @@ Everything runs through `uv` (backend/tui) or Docker Compose. Do not `pip instal
 | Rematch the Last.fm archive | `... app.lastfm_archive --user NAME [--all]` |
 | Reload Last.fm history into ListenBrainz | `... app.listenbrainz_import --user NAME --cutover ISO [--dry-run --report DIR] [--after UTS]` — runbook in `docs/guides/listenbrainz.md` |
 | Android lint+tests+APK | `android/test.sh` (add `RUN_ANDROID_INSTRUMENTATION=1` to require device tests) |
+| Google TV app on a device | `TV_ADB=<serial> android/tv/deploy-tv.sh [--release] [--no-start]` (never guesses a device) |
 
 Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brings it up/down. Run a single test: `./test.sh tests/test_charts.py` (args forwarded to pytest).
 
@@ -231,6 +235,14 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   to (skips when signed out, and the shared suite signs the app out, so run it
   alone with the `class=` filter; results in `adb logcat -s LibraryWalk`). Nothing
   has been run inside Android Auto/DHU yet.
+- Google TV app (`android/tv`, docs/clients/tv.md): same version stream as the phone
+  (`android-vX.Y.Z` → versionName/Code); `android_release.yml` attaches
+  `jamarr-tv.apk`, and the app's updater (`updates/ReleasePicker`) looks for exactly
+  that asset name and its GitHub SHA-256 digest — rename it and installs stop
+  updating. Plays reach History through the same queue/index/progress reports
+  as the phone (client id `tv-…`). The TV is a design-canvas build: tokens in
+  `ui/theme/Theme.kt` are canvas px ÷ 2. Compose for TV exposes no text to
+  `uiautomator dump`: check emulator state with screencaps (`skypipe_gtv` AVD).
 - Cast items carry Jamarr identity in media `customData` (`jamarrTrackId`,
   `jamarrSource` server|android, `jamarrContentPath`); server re-adopts its own
   media after restart, Android rebuilds its queue from the receiver

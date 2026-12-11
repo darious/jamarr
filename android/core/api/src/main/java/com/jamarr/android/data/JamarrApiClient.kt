@@ -340,9 +340,11 @@ class JamarrApiClient(
         from: String? = null,
         to: String? = null,
         scope: String = "mine",
+        source: String = "all",
     ): HistoryStats = withContext(Dispatchers.IO) {
         val builder = apiUrl(serverUrl, "/api/history/stats").toHttpUrl().newBuilder()
             .addQueryParameter("scope", scope)
+            .addQueryParameter("source", source)
         if (!from.isNullOrBlank()) builder.addQueryParameter("from", from)
         if (!to.isNullOrBlank()) builder.addQueryParameter("to", to)
 
@@ -528,6 +530,88 @@ class JamarrApiClient(
      * True when the server answers `/api/health`. Unauthenticated, and the one
      * route that proves the API works rather than just the static SPA.
      */
+    /** Starts device-code sign-in (the TV app); [clientName] is shown on /activate. */
+    suspend fun startDeviceSignIn(serverUrl: String, clientName: String): DeviceCodeStart =
+        withContext(Dispatchers.IO) {
+            val body = buildJsonObject { put("client_name", clientName) }.toString().toRequestBody(jsonMediaType)
+            val request = Request.Builder().url(apiUrl(serverUrl, "/api/auth/device/start")).post(body).build()
+            execute(request)
+        }
+
+    /**
+     * One poll of a device code. On approval the server sets the refresh cookie (kept by this client's cookie
+     * jar) and returns an access token, exactly as `/api/auth/login` does.
+     */
+    suspend fun pollDeviceSignIn(serverUrl: String, deviceCode: String): DevicePoll = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { put("device_code", deviceCode) }.toString().toRequestBody(jsonMediaType)
+        val request = Request.Builder().url(apiUrl(serverUrl, "/api/auth/device/poll")).post(body).build()
+        val call = httpClient.newCall(request)
+        suspendCancellableCoroutine { cont ->
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val result = runCatching {
+                        response.use { r ->
+                            val text = r.body.string()
+                            when (r.code) {
+                                200 -> json.decodeFromString<DeviceLoginResponse>(text).let {
+                                    consecutiveRefreshFailures = 0
+                                    DevicePoll.Approved(it.accessToken, it.username, it.displayName)
+                                }
+                                202 -> DevicePoll.Pending
+                                429 -> DevicePoll.SlowDown
+                                403 -> DevicePoll.Denied
+                                410, 404 -> DevicePoll.Expired
+                                else -> throw JamarrApiException(r.code, errorMessage(r.code, text))
+                            }
+                        }
+                    }
+                    if (cont.isActive) result.fold({ cont.resume(it) }, { cont.resumeWithException(it) })
+                }
+            })
+        }
+    }
+
+    /** Artists for the A–Z grid: one letter ([startsWith], "#" for digits) or the user's favourites. */
+    suspend fun artists(
+        serverUrl: String,
+        startsWith: String? = null,
+        favoriteOnly: Boolean = false,
+    ): List<ArtistSummary> = withContext(Dispatchers.IO) {
+        val builder = apiUrl(serverUrl, "/api/artists").toHttpUrl().newBuilder()
+        if (!startsWith.isNullOrBlank()) builder.addQueryParameter("starts_with", startsWith)
+        if (favoriteOnly) builder.addQueryParameter("favorite_only", "true")
+        execute(Request.Builder().url(builder.build()).get().build())
+    }
+
+    /** The first letters that have artists ("#" for digits and symbols), in order. */
+    suspend fun artistIndex(serverUrl: String): List<String> = withContext(Dispatchers.IO) {
+        execute(Request.Builder().url(apiUrl(serverUrl, "/api/artists/index")).get().build())
+    }
+
+    /** Plays, newest first, as the web History page lists them. Dates are `yyyy-MM-dd`. */
+    suspend fun historyPlays(
+        serverUrl: String,
+        from: String,
+        to: String,
+        scope: String = "mine",
+        source: String = "all",
+        limit: Int = 50,
+    ): List<PlaybackHistoryEntry> = withContext(Dispatchers.IO) {
+        val url = apiUrl(serverUrl, "/api/history/tracks").toHttpUrl().newBuilder()
+            .addQueryParameter("from", from)
+            .addQueryParameter("to", to)
+            .addQueryParameter("scope", scope)
+            .addQueryParameter("source", source)
+            .addQueryParameter("limit", limit.toString())
+            .build()
+        execute(Request.Builder().url(url).get().build())
+    }
+
     suspend fun isServerReachable(serverUrl: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val request = Request.Builder().url(apiUrl(serverUrl, "/api/health")).get().build()

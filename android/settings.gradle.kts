@@ -20,3 +20,5 @@ include(":app")
 // the playback pieces that turn a track into a stream (Android library).
 include(":core:api")
 include(":core:playback")
+// Jamarr for Google TV (com.jamarr.tv).
+include(":tv")
