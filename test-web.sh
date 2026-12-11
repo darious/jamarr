@@ -11,7 +11,7 @@
 #
 # Env:
 #   CI=true       use `npm ci` instead of `npm install`
-#   LOCAL=true    run directly on host (no Docker; requires node 22+)
+#   LOCAL=true    run directly on host (no Docker; requires node 26+)
 set -e
 
 MODE=${1:-all}
