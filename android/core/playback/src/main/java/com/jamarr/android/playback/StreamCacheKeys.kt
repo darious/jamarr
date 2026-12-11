@@ -12,6 +12,9 @@ package com.jamarr.android.playback
  * Kept free of Android types so it stays testable as a plain JVM unit test.
  */
 object StreamCacheKeys {
+    /** Scheme of the stable track URIs (`jamarr://track/{id}`) the players queue. */
+    const val JAMARR_SCHEME = "jamarr"
+
     fun trackKey(trackId: Long, quality: String?): String =
         "track:$trackId:${StreamQualityLadder.normalize(quality)}"
 
@@ -37,7 +40,7 @@ object StreamCacheKeys {
 
     /** Extracts the track id from a `jamarr://track/{id}` URI, or null. */
     fun trackIdFromUri(uri: String): Long? {
-        val prefix = "${JamarrPlaybackService.JAMARR_SCHEME}://track/"
+        val prefix = "$JAMARR_SCHEME://track/"
         if (!uri.startsWith(prefix)) return null
         return uri.removePrefix(prefix).substringBefore('?').substringBefore('/').toLongOrNull()
     }

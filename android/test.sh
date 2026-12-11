@@ -52,6 +52,9 @@ if [[ "$mem_available_mb" -gt 0 && "$mem_available_mb" -lt 4096 ]]; then
 fi
 
 tasks=(
+  ":core:api:test"
+  ":core:playback:lintDebug"
+  ":core:playback:testDebugUnitTest"
   ":app:lintDebug"
   ":app:testDebugUnitTest"
   ":app:assembleDebugAndroidTest"

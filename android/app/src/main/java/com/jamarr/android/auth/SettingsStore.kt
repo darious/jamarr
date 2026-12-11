@@ -24,12 +24,6 @@ data class StoredSession(
     val useDeviceUpnp: Boolean = false,
 )
 
-/** The slice of persistence [com.jamarr.android.data.JamarrCookieJar] needs, so it can be unit-tested without a Context. */
-interface CookieStore {
-    suspend fun loadCookies(): Set<String>
-    suspend fun saveCookies(cookies: Collection<String>)
-}
-
 class SettingsStore(private val context: Context) : CookieStore {
     private val serverUrlKey = stringPreferencesKey("server_url")
     private val accessTokenKey = stringPreferencesKey("access_token")

@@ -52,4 +52,4 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Lint, unit tests, and build
-        run: ./gradlew --no-daemon --stacktrace lintDebug testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon --stacktrace lintDebug testDebugUnitTest :core:api:test assembleDebug

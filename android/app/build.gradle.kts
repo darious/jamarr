@@ -85,6 +85,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:playback"))
+
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)

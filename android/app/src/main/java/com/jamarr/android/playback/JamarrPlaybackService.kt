@@ -1247,7 +1247,7 @@ class JamarrPlaybackService : MediaLibraryService() {
 
     companion object {
         private const val TAG = "JamarrPlaybackService"
-        const val JAMARR_SCHEME = "jamarr"
+        const val JAMARR_SCHEME = StreamCacheKeys.JAMARR_SCHEME
 
         // Back off after a failed queue/index report so an unreachable server
         // isn't retried on every 500ms tick.
