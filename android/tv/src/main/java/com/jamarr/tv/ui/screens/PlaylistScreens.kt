@@ -110,6 +110,7 @@ fun PlaylistsScreen() {
                             pl.name, listOfNotNull("${pl.trackCount} tracks", updatedAgo(pl.updatedAt)).joinToString(" · "),
                             pl.thumbnails, "pl:${pl.id}",
                             onClick = { actions.navigator.push(Route.Playlist(pl.id, pl.name)) },
+                            onPlay = { actions.playlist(pl.id, pl.name) },
                             focusModifier = Modifier.focusMemory(memory, "pl:${pl.id}").then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                         )
                     }

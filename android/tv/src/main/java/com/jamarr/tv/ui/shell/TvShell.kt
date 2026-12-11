@@ -39,6 +39,7 @@ import com.jamarr.tv.nav.Section
 import com.jamarr.tv.nav.fullScreen
 import com.jamarr.tv.ui.components.code
 import com.jamarr.tv.ui.components.isDown
+import com.jamarr.tv.ui.components.requestFocusWhenReady
 import com.jamarr.tv.ui.components.tryFocus
 import com.jamarr.tv.ui.theme.J
 import com.jamarr.tv.ui.theme.JColors
@@ -60,7 +61,8 @@ val LocalShellFocus = staticCompositionLocalOf<ShellFocus?> { null }
  *
  * Keys: Left from a screen's first column reaches the strip, Right returns to where focus was. OK on a strip icon
  * opens that section. Back follows [Navigator.back]; on Home's root the first Back shows "Press Back again to exit"
- * and a second within [EXIT_CONFIRM_MS] exits; on sign-in Back exits. The remote's Search key opens Search.
+ * (or "…to stop the music and exit") and a second within [EXIT_CONFIRM_MS] exits, which stops the music; the
+ * remote's Home button leaves it playing. On sign-in Back exits. The remote's Search key opens Search.
  * Each back-stack entry keeps its own saveable state and ViewModels while it is on the stack.
  */
 @Composable
@@ -71,6 +73,8 @@ fun TvShell(
     hasQueue: Boolean,
     message: String?,
     onMessageShown: () -> Unit,
+    /** Whether [overlay] (the item menu) is showing: when it closes, focus goes back where it was. */
+    overlayOpen: Boolean,
     overlay: @Composable () -> Unit,
     content: @Composable (route: Route) -> Unit,
 ) {
@@ -97,6 +101,12 @@ fun TvShell(
     LaunchedEffect(exitNotice) { if (exitNotice) { delay(EXIT_CONFIRM_MS); exitNotice = false } }
     LaunchedEffect(stack) { exitArmedAt = 0L; exitNotice = false }
     LaunchedEffect(message) { if (message != null) { delay(2_500L); onMessageShown() } }
+    // The menu took focus; when it goes, the screen's focusRestorer puts it back on the card or row it came from.
+    val wasOpen = remember { booleanArrayOf(false) }
+    LaunchedEffect(overlayOpen) {
+        if (wasOpen[0] && !overlayOpen) contentFocus.requestFocusWhenReady()
+        wasOpen[0] = overlayOpen
+    }
 
     val saveable = rememberSaveableStateHolder()
     val keys = stack.mapIndexed { i, r -> "$i:$r" }
@@ -137,7 +147,9 @@ fun TvShell(
                 }
             }
             overlay()
-            val note = if (exitNotice) "Press Back again to exit" else message
+            val note = if (exitNotice) {
+                if (hasQueue) "Press Back again to stop the music and exit" else "Press Back again to exit"
+            } else message
             if (note != null) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp).clip(JShapes.Pill)

@@ -68,6 +68,8 @@ fun FocusSurface(
     /** Grow and glow when focused (buttons); list rows stay put. */
     lift: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    /** The remote's Play/Pause key on this element (play it now); null leaves the key to the player. */
+    onPlay: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable RowScope.(focused: Boolean) -> Unit,
 ) {
@@ -81,7 +83,7 @@ fun FocusSurface(
         modifier
             .onFocusChanged { focused = it.isFocused }
             .semantics { if (selected) this.selected = true; role = Role.Button }
-            .dpadClickable(onLongClick, onClick)
+            .dpadClickable(onLongClick, onPlay, onClick)
             .then(if (focused && lift) Modifier.scale(1.04f).shadow(10.dp, shape, ambientColor = JColors.Glow, spotColor = JColors.Glow) else Modifier)
             .clip(shape)
             .background(fill)

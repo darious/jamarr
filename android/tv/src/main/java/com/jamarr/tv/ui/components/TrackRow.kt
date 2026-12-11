@@ -73,6 +73,8 @@ fun TrackRow(
         onClick,
         modifier.fillMaxWidth().height(height).semantics { contentDescription = title }.then(if (dim) Modifier.alpha(0.42f) else Modifier),
         onLongClick = onLongClick,
+        // The remote's Play key on a track does what OK does: play from here.
+        onPlay = if (dim) null else onClick,
         contentPadding = PaddingValues(horizontal = 10.dp),
     ) { focused ->
         val main = when {

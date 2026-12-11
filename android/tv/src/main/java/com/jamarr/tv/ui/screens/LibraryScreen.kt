@@ -58,6 +58,7 @@ import com.jamarr.tv.presentation.HistoryScope
 import com.jamarr.tv.presentation.HistorySource
 import com.jamarr.tv.presentation.HistoryViewModel
 import com.jamarr.tv.presentation.Load
+import com.jamarr.tv.ui.app.Actions
 import com.jamarr.tv.ui.app.LocalActions
 import com.jamarr.tv.ui.components.AlbumTile
 import com.jamarr.tv.ui.components.ArtistTile
@@ -80,20 +81,17 @@ import com.jamarr.tv.ui.theme.JShapes
 import kotlinx.coroutines.delay
 
 /**
- * Library: History, Favourites and Charts, one strip icon. The page tabs and the page's own chips share one row at
- * the top, so Left/Right moves along all of them.
+ * History, Favourites and Charts: the pages built from your listening, each with its own strip icon. The title and
+ * the page's chips share the top row.
  */
 @Composable
 fun LibraryScreen(page: LibraryPage) {
-    val actions = LocalActions.current
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = JDimens.ContentStart - 5.dp, end = JDimens.ContentEnd, top = JDimens.ContentTop - 4.dp),
+            Modifier.fillMaxWidth().padding(start = JDimens.ContentStart, end = JDimens.ContentEnd, top = JDimens.ContentTop),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LibraryPage.entries.forEach { p ->
-                Tab(p.name, p == page, { if (p != page) actions.navigator.replaceTop(Route.Library(p)) })
-            }
+            Text(page.name, style = J.type.screenTitle, color = JColors.Text, modifier = Modifier.padding(end = 6.dp))
             Box(Modifier.weight(1f))
             when (page) {
                 LibraryPage.History -> HistoryControls()
@@ -300,6 +298,8 @@ private fun FavouritesPage() {
                         ArtistTile(
                             a.name, if (a.listens > 0) "%,d plays".format(a.listens) else null, a.artSha1, a.mbid,
                             onClick = { actions.openArtist(a.mbid, a.name) }, size = 90.dp,
+                            onLongClick = { actions.artistMenu(a.mbid, a.name, a.artSha1) },
+                            onPlay = { actions.artist(a.mbid, a.name, Actions.How.Play) },
                             focusModifier = Modifier.focusMemory(memory, "a:${a.mbid}").then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                         )
                     }
@@ -313,6 +313,8 @@ private fun FavouritesPage() {
                             AlbumTile(
                                 a.title, listOfNotNull(a.artist, a.year).joinToString(" · "), a.artSha1, a.key,
                                 onClick = { actions.openAlbum(a.albumMbid, a.title, a.artist) },
+                                onLongClick = { actions.albumMenu(a.albumMbid, a.title, a.artist, a.artSha1) },
+                                onPlay = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Play) },
                                 focusModifier = Modifier.focusMemory(memory, "r:${a.key}")
                                     .then(if (p.artists.isEmpty() && a == releases.first()) Modifier.focusRequester(first) else Modifier),
                             )
@@ -365,6 +367,8 @@ private fun ChartsPage() {
                             else actions.say("${e.title} isn't in your library")
                         },
                         badge = if (e.inLibrary) null else "NOT IN LIBRARY",
+                        onLongClick = if (e.inLibrary) { { actions.albumMenu(e.localAlbumMbid, e.localTitle ?: e.title, e.localArtist ?: e.artist, e.artSha1) } } else null,
+                        onPlay = if (e.inLibrary) { { actions.album(e.localAlbumMbid, e.localTitle ?: e.title, e.localArtist ?: e.artist, Actions.How.Play) } } else null,
                         dim = !e.inLibrary,
                         above = { ChartLine(e) },
                         focusModifier = Modifier.focusMemory(memory, "c:${e.position}").then(if (i == 0) Modifier.focusRequester(first) else Modifier),

@@ -57,6 +57,7 @@ private fun FocusPicture(
     onFocus: () -> Unit,
     origin: TransformOrigin,
     modifier: Modifier = Modifier,
+    onPlay: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -64,7 +65,7 @@ private fun FocusPicture(
         modifier.size(size)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
             .semantics { contentDescription = label }
-            .dpadClickable(onLongClick, onClick)
+            .dpadClickable(onLongClick, onPlay, onClick)
             .graphicsLayer {
                 val s = if (focused) JDimens.FocusScale else 1f
                 scaleX = s; scaleY = s; transformOrigin = origin
@@ -101,12 +102,14 @@ fun AlbumTile(
     above: (@Composable () -> Unit)? = null,
     /** Goes on the focusable picture: focus memory, focus requesters. */
     focusModifier: Modifier = Modifier,
+    /** The remote's Play/Pause key on this card. */
+    onPlay: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val px = with(LocalDensity.current) { size.roundToPx() }
     val drop = focusDrop(size)
     Column(modifier.width(size).onFocusChanged { focused = it.hasFocus }) {
-        FocusPicture(size, JShapes.Art, title, onClick, onLongClick, onFocus, TransformOrigin(0.5f, 0f), focusModifier) {
+        FocusPicture(size, JShapes.Art, title, onClick, onLongClick, onFocus, TransformOrigin(0.5f, 0f), focusModifier, onPlay) {
             ArtImage(artSha1, key, px, Modifier.fillMaxSize().then(if (dim && !focused) Modifier.alpha(0.45f) else Modifier))
             if (badge != null) Badge(badge, Modifier.align(Alignment.BottomStart).padding(5.dp))
         }
@@ -136,10 +139,11 @@ fun ArtistTile(
     onFocus: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
     focusModifier: Modifier = Modifier,
+    onPlay: (() -> Unit)? = null,
 ) {
     val px = with(LocalDensity.current) { size.roundToPx() }
     Column(modifier.width(size + 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        FocusPicture(size, JShapes.Round, name, onClick, onLongClick, onFocus, TransformOrigin.Center, focusModifier) {
+        FocusPicture(size, JShapes.Round, name, onClick, onLongClick, onFocus, TransformOrigin.Center, focusModifier, onPlay) {
             ArtImage(artSha1, key, px, Modifier.fillMaxSize())
         }
         Text(
@@ -164,11 +168,12 @@ fun PlaylistTile(
     size: Dp = JDimens.Card,
     onFocus: () -> Unit = {},
     focusModifier: Modifier = Modifier,
+    onPlay: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val drop = focusDrop(size)
     Column(modifier.width(size).onFocusChanged { focused = it.hasFocus }) {
-        FocusPicture(size, JShapes.Art, name, onClick, null, onFocus, TransformOrigin(0.5f, 0f), focusModifier) {
+        FocusPicture(size, JShapes.Art, name, onClick, null, onFocus, TransformOrigin(0.5f, 0f), focusModifier, onPlay) {
             Collage(thumbnails, key, size)
         }
         Column(Modifier.offset { IntOffset(0, if (focused) drop else 0) }.padding(top = 5.dp)) {

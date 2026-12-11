@@ -146,7 +146,8 @@ private fun Results(r: SearchResponse, filter: SearchFilter) {
                             a.title, a.artist, a.artSha1, a.mbid ?: a.title,
                             onClick = { actions.openAlbum(a.mbid, a.title, a.artist) },
                             size = 100.dp,
-                            onLongClick = { actions.album(a.mbid, a.title, a.artist, Actions.How.Queue) },
+                            onLongClick = { actions.albumMenu(a.mbid, a.title, a.artist, a.artSha1) },
+                            onPlay = { actions.album(a.mbid, a.title, a.artist, Actions.How.Play) },
                         )
                     }
                 }
@@ -156,7 +157,11 @@ private fun Results(r: SearchResponse, filter: SearchFilter) {
             item("artists") {
                 CardRow("Artists", Modifier.padding(start = 2.dp)) {
                     items(r.artists, key = { it.mbid ?: it.name }) { a ->
-                        ArtistTile(a.name, null, a.artSha1, a.mbid ?: a.name, onClick = { actions.openArtist(a.mbid, a.name) }, size = 80.dp)
+                        ArtistTile(
+                            a.name, null, a.artSha1, a.mbid ?: a.name, onClick = { actions.openArtist(a.mbid, a.name) }, size = 80.dp,
+                            onLongClick = { actions.artistMenu(a.mbid, a.name, a.artSha1) },
+                            onPlay = { actions.artist(a.mbid, a.name, Actions.How.Play) },
+                        )
                     }
                 }
             }

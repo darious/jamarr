@@ -36,7 +36,8 @@ object JIcons {
     val Artists by lazy { stroked("Artists", 2f, "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3") }
     val Albums by lazy { stroked("Albums", 2f, circle(12f, 12f, 9f), circle(12f, 12f, 2.5f)) }
     val Playlists by lazy { stroked("Playlists", 2f, "M4 6h10M4 11h10M4 16h6M17 17V6l4-1", circle(15f, 17f, 2f)) }
-    val Library by lazy { stroked("Library", 2f, "M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2") }
+    val History by lazy { stroked("History", 2f, "M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2") }
+    val Charts by lazy { stroked("Charts", 2.2f, "M5 20V11M12 20V4M19 20v-6M3 20h18") }
     val Settings by lazy { stroked("Settings", 2f, "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4") }
     val Mic by lazy { Artists }
     val Clock by lazy { stroked("Recent", 2f, "M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2") }
@@ -51,6 +52,7 @@ object JIcons {
     val Check by lazy { stroked("Done", 2.4f, "M5 12l5 5 9-10") }
     val Play by lazy { filled("Play", "M7 4l13 8-13 8z") }
     val Pause by lazy { filled("Pause", "M6 4h4v16H6zM14 4h4v16h-4z") }
+    val Stop by lazy { filled("Stop", "M6 6h12v12H6z") }
     val Next by lazy { filled("Next", "M15.5 5H18v14h-2.5zM4 5v14l11-7z") }
     val Previous by lazy { filled("Previous", "M6 5h2.5v14H6zM20 5v14L9 12z") }
     val Heart by lazy { filled("Favourite", "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z") }

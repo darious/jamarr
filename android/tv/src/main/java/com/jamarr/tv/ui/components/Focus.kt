@@ -36,23 +36,37 @@ val KeyEvent.isSelect: Boolean
 /**
  * Focusable + OK / long-OK for the D-pad. Click fires on KeyUp; long press fires once when the remote starts
  * auto-repeating the held key (about half a second), and then the KeyUp does not click; the Menu key is a long press
- * too. Touch is not handled (TV). A modifier node, not `composed`: every card has one, and composed modifiers cost a
+ * too. [onPlay], when set, takes the remote's Play/Pause key (play this item now). Touch is not handled (TV). A modifier node, not `composed`: every card has one, and composed modifiers cost a
  * composition of their own per card.
  */
 fun Modifier.dpadClickable(
     onLongClick: (() -> Unit)? = null,
+    onPlay: (() -> Unit)? = null,
     onClick: () -> Unit,
-): Modifier = this.then(DpadClickElement(onLongClick, onClick)).focusable()
+): Modifier = this.then(DpadClickElement(onLongClick, onPlay, onClick)).focusable()
 
-private data class DpadClickElement(val onLongClick: (() -> Unit)?, val onClick: () -> Unit) : ModifierNodeElement<DpadClickNode>() {
-    override fun create() = DpadClickNode(onLongClick, onClick)
+private data class DpadClickElement(
+    val onLongClick: (() -> Unit)?,
+    val onPlay: (() -> Unit)?,
+    val onClick: () -> Unit,
+) : ModifierNodeElement<DpadClickNode>() {
+    override fun create() = DpadClickNode(onLongClick, onPlay, onClick)
     override fun update(node: DpadClickNode) {
         node.onLongClick = onLongClick
+        node.onPlay = onPlay
         node.onClick = onClick
     }
 }
 
-private class DpadClickNode(var onLongClick: (() -> Unit)?, var onClick: () -> Unit) : Modifier.Node(), KeyInputModifierNode {
+/** The remote's Play/Pause (or Play) key: with [onPlay] set it plays the focused item instead of toggling the player. */
+private val KeyEvent.isPlayKey: Boolean
+    get() = code == NativeKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == NativeKeyEvent.KEYCODE_MEDIA_PLAY
+
+private class DpadClickNode(
+    var onLongClick: (() -> Unit)?,
+    var onPlay: (() -> Unit)?,
+    var onClick: () -> Unit,
+) : Modifier.Node(), KeyInputModifierNode {
     /** A KeyDown for OK reached this node; guards against the KeyUp of a press that began on another screen. */
     private var down = false
     private var longFired = false
@@ -60,6 +74,11 @@ private class DpadClickNode(var onLongClick: (() -> Unit)?, var onClick: () -> U
     override fun onKeyEvent(event: KeyEvent): Boolean = false
 
     override fun onPreKeyEvent(event: KeyEvent): Boolean {
+        val play = onPlay
+        if (play != null && event.isPlayKey) {
+            if (event.type == KeyEventType.KeyUp) play()
+            return true
+        }
         val long = onLongClick
         // the remote's Menu key does what a long OK does
         if (long != null && event.code == NativeKeyEvent.KEYCODE_MENU) {

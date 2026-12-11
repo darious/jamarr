@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** The icon strip's sections, top to bottom (Now playing and Settings sit at the bottom). */
-enum class Section { Search, Home, Artists, Albums, Playlists, Library, NowPlaying, Settings }
+enum class Section { Search, Home, Artists, Albums, Playlists, History, Favourites, Charts, NowPlaying, Settings }
 
-/** Library's three pages (History, Favourites, Charts), one strip icon. */
+/** The pages built from the user's listening: each has its own strip icon. */
 enum class LibraryPage { History, Favourites, Charts }
 
 sealed interface Route {
@@ -19,7 +19,13 @@ sealed interface Route {
     data object Artists : Route { override val section = Section.Artists }
     data object Albums : Route { override val section = Section.Albums }
     data object Playlists : Route { override val section = Section.Playlists }
-    data class Library(val page: LibraryPage = LibraryPage.History) : Route { override val section = Section.Library }
+    data class Library(val page: LibraryPage) : Route {
+        override val section: Section get() = when (page) {
+            LibraryPage.History -> Section.History
+            LibraryPage.Favourites -> Section.Favourites
+            LibraryPage.Charts -> Section.Charts
+        }
+    }
     data object Settings : Route { override val section = Section.Settings }
     data object NowPlaying : Route { override val section = Section.NowPlaying }
 
@@ -39,7 +45,9 @@ fun Section.root(): Route = when (this) {
     Section.Artists -> Route.Artists
     Section.Albums -> Route.Albums
     Section.Playlists -> Route.Playlists
-    Section.Library -> Route.Library()
+    Section.History -> Route.Library(LibraryPage.History)
+    Section.Favourites -> Route.Library(LibraryPage.Favourites)
+    Section.Charts -> Route.Library(LibraryPage.Charts)
     Section.NowPlaying -> Route.NowPlaying
     Section.Settings -> Route.Settings
 }
@@ -68,9 +76,6 @@ class Navigator(start: Route) {
     }
 
     fun reset(route: Route) { stack.value = listOf(route) }
-
-    /** Replaces the top of the stack (switching Library pages without growing the stack). */
-    fun replaceTop(route: Route) { stack.value = stack.value.dropLast(1) + route }
 
     fun back(): Boolean {
         val s = stack.value

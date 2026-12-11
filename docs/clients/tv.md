@@ -17,7 +17,7 @@ the screensaver and other apps.
   QR code). A username/password form is the fallback.
   See [device-code sign-in](../architecture/auth.md#42a-device-code-flow-tv-app).
 - **Home** — rows of album art (Recently added, Jump back in, New releases)
-  and artists; the focused card fills the top right with Play / Shuffle.
+  and artists; the focused card fills the top right with its details.
 - **Artists** — A–Z grid with a letter rail, or your favourites.
 - **Artist** — the web's three track lists (Most Scrobbled, Most Listened,
   Singles), each with Play all / Shuffle / Add all to queue for that list;
@@ -25,16 +25,39 @@ the screensaver and other apps.
 - **Album**, **Playlist** — Play / Shuffle / Add to queue; OK on a track plays
   the list from there.
 - **Albums** — the 300 most recently added.
-- **Library** — History (plays, chart, top artists/albums/tracks, the web's
-  filters), Favourites (artists and releases), Charts (UK albums top 100).
+- **History** — plays, a chart, top artists/albums/tracks, the web's filters.
+- **Favourites** — artists and releases.
+- **Charts** — the UK albums top 100.
 - **Search** — as you type; the remote's mic or Search key works too.
 - **Now Playing** — full screen; Left/Right on the progress bar seek 10 s;
-  Up next and the whole queue.
+  Stop; Up next and the whole queue.
 - **Settings** — account, streaming quality, About and updates.
 
-Hold OK (or press the Menu key) on any track for: Play from here, Play next,
-Add to queue, Go to album, Go to artist. Playlists are edited on the web and
-phone, not the TV.
+The icon strip has Search, Home, Artists, Albums, Playlists, History,
+Favourites and Charts; Now Playing (while something is queued) and Settings
+sit at the bottom.
+
+On any card or track:
+
+- **OK** opens it (tracks: plays the list from there).
+- **Play/Pause on the remote** plays it now.
+- **Hold OK, or the Menu key** opens its menu. Tracks: Play from here, Play
+  next, Add to queue, Go to album, Go to artist. Albums: Play, Shuffle, Play
+  next, Add to queue, Go to artist. Artists: their top tracks (Play, Shuffle,
+  Add to queue), Go to artist.
+
+Starting playback opens Now Playing; Back returns to where you were. Play
+next and Add to queue leave you where you are. Playlists are edited on the
+web and phone, not the TV.
+
+## Playing in the background
+
+Music keeps playing when you press the remote's Home button and use other
+apps, and behind the TV's screensaver. Backing out of Jamarr ("Press Back
+again to stop the music and exit") or Stop on Now Playing ends it. Paused for
+30 minutes, the player shuts down. While music plays on the Now Playing
+screen, the screen stays on (the cover drifts slowly against burn-in);
+elsewhere, or paused, the TV's screensaver comes as usual.
 
 ## Plays and history
 
@@ -65,3 +88,9 @@ TV_ADB=emulator-5554 android/tv/deploy-tv.sh      # debug build on the Google TV
 ```
 
 `deploy-tv.sh` refuses to run without `TV_ADB`: it never picks a device.
+
+To judge speed on a TV, measure release code, not a debug build (2–3× slower):
+the `benchmark` build type is R8-minified release code with the Dev app's id
+and the debug key, so it installs over "Jamarr Dev" and keeps its sign-in
+(`./gradlew :tv:assembleBenchmark`, then `adb install -r
+tv/build/outputs/apk/benchmark/tv-benchmark.apk`).

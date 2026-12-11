@@ -52,7 +52,10 @@ import com.jamarr.tv.ui.theme.JColors
 import com.jamarr.tv.ui.theme.JDimens
 import com.jamarr.tv.ui.theme.JShapes
 
-private val TopSections = listOf(Section.Search, Section.Home, Section.Artists, Section.Albums, Section.Playlists, Section.Library)
+private val TopSections = listOf(
+    Section.Search, Section.Home, Section.Artists, Section.Albums, Section.Playlists,
+    Section.History, Section.Favourites, Section.Charts,
+)
 
 private fun Section.icon(): ImageVector = when (this) {
     Section.Search -> JIcons.Search
@@ -60,7 +63,9 @@ private fun Section.icon(): ImageVector = when (this) {
     Section.Artists -> JIcons.Artists
     Section.Albums -> JIcons.Albums
     Section.Playlists -> JIcons.Playlists
-    Section.Library -> JIcons.Library
+    Section.History -> JIcons.History
+    Section.Favourites -> JIcons.HeartOutline
+    Section.Charts -> JIcons.Charts
     Section.NowPlaying -> JIcons.Play
     Section.Settings -> JIcons.Settings
 }
@@ -71,7 +76,9 @@ fun Section.label(): String = when (this) {
     Section.Artists -> "Artists"
     Section.Albums -> "Albums"
     Section.Playlists -> "Playlists"
-    Section.Library -> "History, favourites and charts"
+    Section.History -> "History"
+    Section.Favourites -> "Favourites"
+    Section.Charts -> "Charts"
     Section.NowPlaying -> "Now playing"
     Section.Settings -> "Settings"
 }
@@ -87,7 +94,8 @@ class StripState {
 }
 
 /**
- * The slim icon strip (96 px = 48 dp): the Jamarr mark, Search · Home · Artists · Albums · Playlists · Library, and
+ * The slim icon strip (96 px = 48 dp): the Jamarr mark, Search · Home · Artists · Albums · Playlists · History ·
+ * Favourites · Charts, and
  * at the bottom Now playing (while something is queued) and Settings. The active section has a white 12 % fill and a
  * pink bar at the strip's edge; the focused icon is solid white. It never expands. Entering it lands on the active
  * section; Right calls [onRight].

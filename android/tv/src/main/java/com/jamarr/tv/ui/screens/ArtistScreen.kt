@@ -170,6 +170,8 @@ fun ArtistScreen(mbid: String?, name: String) {
                                     ArtistTile(
                                         s.name, if (s.inLibrary) null else "Not in library", s.artSha1, s.mbid ?: s.name,
                                         onClick = { if (s.inLibrary) actions.openArtist(s.mbid, s.name) },
+                                        onLongClick = if (s.inLibrary) { { actions.artistMenu(s.mbid, s.name, s.artSha1) } } else null,
+                                        onPlay = if (s.inLibrary) { { actions.artist(s.mbid, s.name, Actions.How.Play) } } else null,
                                         focusModifier = Modifier.focusMemory(memory, "s:${s.mbid ?: s.name}"),
                                     )
                                 }
@@ -182,7 +184,8 @@ fun ArtistScreen(mbid: String?, name: String) {
                                     AlbumTile(
                                         a.title, a.year, a.artSha1, a.key,
                                         onClick = { actions.openAlbum(a.albumMbid, a.title, a.artist) },
-                                        onLongClick = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Queue) },
+                                        onLongClick = { actions.albumMenu(a.albumMbid, a.title, a.artist ?: d.name, a.artSha1) },
+                                        onPlay = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Play) },
                                         focusModifier = Modifier.focusMemory(memory, "al:${a.key}"),
                                     )
                                 }
