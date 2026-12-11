@@ -13,7 +13,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
 
@@ -63,7 +63,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$((major * 10000 + minor * 100 + patch))" >> "$GITHUB_OUTPUT"
 
-      - name: Build release APK
+      - name: Build release APKs (phone and TV)
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -76,20 +76,29 @@ jobs:
 
       # Cheap insurance: the whole point is that the APK stops disagreeing with
       # the tag, so fail the release if it somehow still does.
-      - name: Verify APK version
+      - name: Verify APK versions
         run: |
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
-          badging="$("$aapt2" dump badging app/build/outputs/apk/release/app-release.apk | head -1)"
-          echo "$badging"
-          grep -q "versionName='${{ steps.version.outputs.name }}'" <<<"$badging"
-          grep -q "versionCode='${{ steps.version.outputs.code }}'" <<<"$badging"
+          for apk in app/build/outputs/apk/release/app-release.apk tv/build/outputs/apk/release/tv-release.apk; do
+            badging="$("$aapt2" dump badging "$apk" | head -1)"
+            echo "$badging"
+            grep -q "versionName='${{ steps.version.outputs.name }}'" <<<"$badging"
+            grep -q "versionCode='${{ steps.version.outputs.code }}'" <<<"$badging"
+          done
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/jamarr.apk
+      # The TV app updates itself from these releases: it looks for
+      # jamarr-tv.apk and checks it against the SHA-256 digest GitHub records
+      # for every asset (tv/.../updates/Updates.kt), so keep this name.
+      - name: Rename APKs
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/jamarr.apk
+          cp tv/build/outputs/apk/release/tv-release.apk tv/build/outputs/apk/release/jamarr-tv.apk
 
-      - name: Upload APK to release
+      - name: Upload APKs to release
         uses: softprops/action-gh-release@v3.0.5
         with:
-          files: android/app/build/outputs/apk/release/jamarr.apk
+          files: |
+            android/app/build/outputs/apk/release/jamarr.apk
+            android/tv/build/outputs/apk/release/jamarr-tv.apk
           name: ${{ github.ref_name }}
           generate_release_notes: true

@@ -288,6 +288,8 @@ data class ChartAlbum(
 
 @Serializable
 data class HistoryStats(
+    /** Plays per day (`yyyy-MM-dd`), newest first. */
+    val daily: List<HistoryDay> = emptyList(),
     val artists: List<HistoryArtistEntry> = emptyList(),
     val albums: List<HistoryAlbumEntry> = emptyList(),
     val tracks: List<HistoryTrackEntry> = emptyList(),
@@ -332,9 +334,16 @@ data class HistoryTrackEntry(
 }
 
 @Serializable
+data class HistoryDay(val day: String, val plays: Int = 0)
+
+@Serializable
 data class PlaybackHistoryEntry(
     val track: PlaybackHistoryTrack? = null,
     val timestamp: String? = null,
+    /** `local` (played through Jamarr), `listenbrainz` or `lastfm`. */
+    val source: String? = null,
+    @SerialName("client_id") val clientId: String? = null,
+    @SerialName("client_ip") val clientIp: String? = null,
 )
 
 @Serializable
@@ -421,4 +430,47 @@ data class OfflinePlayResult(
     @SerialName("too_short") val tooShort: Int = 0,
     @SerialName("unknown_tracks") val unknownTracks: Int = 0,
     val invalid: Int = 0,
+)
+
+/** `/api/auth/device/start`: the codes a keyboardless client (the TV) signs in with. */
+@Serializable
+data class DeviceCodeStart(
+    @SerialName("device_code") val deviceCode: String,
+    @SerialName("user_code") val userCode: String,
+    @SerialName("verification_path") val verificationPath: String = "/activate",
+    @SerialName("expires_in") val expiresIn: Int = 600,
+    val interval: Int = 5,
+)
+
+/** One poll of `/api/auth/device/poll`. */
+sealed interface DevicePoll {
+    /** Not approved yet: poll again after the interval. */
+    data object Pending : DevicePoll
+    /** Polled too fast: wait longer. */
+    data object SlowDown : DevicePoll
+    /** The user refused it on /activate. */
+    data object Denied : DevicePoll
+    /** Unknown, expired or already used: start over. */
+    data object Expired : DevicePoll
+    /** Signed in; the refresh cookie is in the cookie jar. */
+    data class Approved(val accessToken: String, val username: String?, val displayName: String?) : DevicePoll
+}
+
+@Serializable
+data class DeviceLoginResponse(
+    @SerialName("access_token") val accessToken: String,
+    val username: String? = null,
+    @SerialName("display_name") val displayName: String? = null,
+)
+
+/** A row of `/api/artists` (the A–Z list). */
+@Serializable
+data class ArtistSummary(
+    val mbid: String? = null,
+    val name: String,
+    @SerialName("sort_name") val sortName: String? = null,
+    @SerialName("art_sha1") val artSha1: String? = null,
+    @SerialName("primary_album_count") val primaryAlbumCount: Int = 0,
+    @SerialName("appears_on_album_count") val appearsOnAlbumCount: Int = 0,
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
 )
