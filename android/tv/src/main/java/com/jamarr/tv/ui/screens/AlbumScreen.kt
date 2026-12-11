@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -113,7 +114,7 @@ fun AlbumScreen(albumMbid: String?, title: String, artist: String?) {
                     }
                 }
                 LazyColumn(
-                    Modifier.weight(1f).fillMaxHeight().padding(start = 36.dp, end = JDimens.ContentEnd).focusRestorer(),
+                    Modifier.weight(1f).fillMaxHeight().padding(start = 36.dp, end = JDimens.ContentEnd).focusRestorer().testTag("album-tracks"),
                     contentPadding = PaddingValues(top = 48.dp, bottom = 60.dp),
                 ) {
                     item("head") {

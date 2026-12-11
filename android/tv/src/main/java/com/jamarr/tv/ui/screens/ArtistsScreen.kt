@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -78,7 +79,7 @@ fun ArtistsScreen() {
                     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberEdgeSpec(20.dp, 40.dp)) {
                         LazyVerticalGrid(
                             GridCells.Fixed(6),
-                            Modifier.weight(1f).fillMaxHeight().focusRestorer(),
+                            Modifier.weight(1f).fillMaxHeight().focusRestorer().testTag("artists-grid"),
                             contentPadding = PaddingValues(start = JDimens.ContentStart - 10.dp, end = 8.dp, top = 6.dp, bottom = 40.dp),
                             verticalArrangement = Arrangement.spacedBy(18.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),

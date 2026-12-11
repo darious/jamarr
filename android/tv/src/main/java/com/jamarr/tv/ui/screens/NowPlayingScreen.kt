@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -118,7 +119,7 @@ fun NowPlayingScreen() {
     val dx by drift.animateFloat(-6f, 6f, infiniteRepeatable(tween(47_000, easing = LinearEasing), RepeatMode.Reverse), label = "dx")
     val dy by drift.animateFloat(-5f, 5f, infiniteRepeatable(tween(61_000, easing = LinearEasing), RepeatMode.Reverse), label = "dy")
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().testTag("now-playing")) {
         ArtImage(
             track.artSha1, track.album ?: track.title, 160,
             Modifier.fillMaxSize().graphicsLayer { alpha = 0.85f }.then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp) else Modifier),

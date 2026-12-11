@@ -1,6 +1,11 @@
 package com.jamarr.tv.ui.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,6 +37,8 @@ fun TvApp(navigator: Navigator, onExit: () -> Unit) {
     val menu by actions.menuTarget.collectAsStateWithLifecycle()
     val message by actions.message.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalActions provides actions) {
+      // Test tags show to uiautomator as resource ids: tv/perf.sh and the Baseline Profile generator wait on them.
+      Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
         TvShell(
             // Backing out of the app ends the music; the remote's Home button leaves it playing.
             navigator, { c.player.stop(); onExit() },
@@ -55,5 +62,6 @@ fun TvApp(navigator: Navigator, onExit: () -> Unit) {
                 is Route.Playlist -> PlaylistScreen(route.id)
             }
         }
+      }
     }
 }

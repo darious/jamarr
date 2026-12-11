@@ -5,7 +5,9 @@
 #                Never guessed: a TV or phone on the network is someone's device (AGENTS.md).
 #     --release  install a downloaded/built release APK instead of the debug build
 #                ("Jamarr Dev", .debug id, never updates itself). Set APK=<path> to choose the file;
-#                default tv/build/outputs/apk/release/tv-release.apk.
+#                default tv/build/outputs/apk/release/tv-release.apk. Its dex metadata (<apk>.dm, or DM=<path>)
+#                goes in the same install on Android 12+, so ART compiles the Baseline Profile at install,
+#                as the in-app updater does.
 #     --no-start install only.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,7 +38,16 @@ else
 fi
 
 echo "Installing $apk on $TV_ADB"
-"$adb" -s "$TV_ADB" install -r "$apk"
+dm="${DM:-${apk%.apk}.dm}"
+sdk=$("$adb" -s "$TV_ADB" shell getprop ro.build.version.sdk | tr -d '\r')
+if [[ $release == 1 && -f "$dm" && "$sdk" -ge 31 ]]; then
+  # The session pairs the .dm with the APK of the same base name.
+  tmp=$(mktemp -d); cp "$apk" "$tmp/jamarr-tv.apk"; cp "$dm" "$tmp/jamarr-tv.dm"
+  "$adb" -s "$TV_ADB" install-multiple -r "$tmp/jamarr-tv.apk" "$tmp/jamarr-tv.dm"
+  rm -rf "$tmp"
+else
+  "$adb" -s "$TV_ADB" install -r "$apk"
+fi
 if [[ $start == 1 ]]; then
   "$adb" -s "$TV_ADB" shell am start -n "$pkg/com.jamarr.tv.MainActivity"
 fi

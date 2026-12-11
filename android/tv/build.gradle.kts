@@ -19,6 +19,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("androidx.baselineprofile")
 }
 
 android {
@@ -66,16 +67,22 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
             manifestPlaceholders["appLabel"] = "Jamarr"
+            // HTTPS only, like the phone app's release builds.
+            manifestPlaceholders["cleartext"] = "false"
         }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             buildConfigField("String", "UPDATE_REPO", "\"\"")
             manifestPlaceholders["appLabel"] = "Jamarr Dev"
+            // Dev apps may use plain HTTP, for a dev server on the LAN.
+            manifestPlaceholders["cleartext"] = "true"
         }
-        // Release code (R8) for measuring speed on a TV, but the Dev app's id and the debug key, so it installs over
-        // "Jamarr Dev" (keeping its sign-in) and never over the release app, and never updates itself.
-        create("benchmark") {
+        // For the androidx.baselineprofile plugin, declared here so they are Dev apps: release code (R8 for
+        // benchmarkRelease, none for nonMinifiedRelease, which generates the profile), not debuggable, profileable,
+        // but the ".debug" id and the debug key, so they install over "Jamarr Dev" (keeping its sign-in), never over
+        // the release app, and never update themselves. benchmarkRelease is what tv/perf.sh measures.
+        for (name in listOf("benchmarkRelease", "nonMinifiedRelease")) create(name) {
             initWith(getByName("release"))
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-bench"
@@ -83,6 +90,7 @@ android {
             matchingFallbacks += listOf("release")
             buildConfigField("String", "UPDATE_REPO", "\"\"")
             manifestPlaceholders["appLabel"] = "Jamarr Dev"
+            manifestPlaceholders["cleartext"] = "true"
         }
     }
 
@@ -101,8 +109,18 @@ android {
     }
 }
 
+// The generated profile (tv-baselineprofile, tv/baseline-profile.sh) goes to src/main/generated/baselineProfiles and
+// ships in every non-debug build as assets/dexopt/baseline.prof; profileinstaller installs it on sideloaded installs,
+// and release builds also write <apk>.dm (root build.gradle.kts) so ART compiles it at install.
+baselineProfile {
+    mergeIntoMain = true
+    automaticGenerationDuringBuild = false
+}
+
 dependencies {
     implementation(project(":core:playback"))
+    baselineProfile(project(":tv-baselineprofile"))
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)

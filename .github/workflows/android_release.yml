@@ -93,6 +93,9 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/jamarr.apk
           cp tv/build/outputs/apk/release/tv-release.apk tv/build/outputs/apk/release/jamarr-tv.apk
+          # The Baseline Profile as dex metadata (written by the build next to the APK): the updater installs it
+          # with the APK so ART compiles the app at install (Android 12+).
+          cp tv/build/outputs/apk/release/tv-release.dm tv/build/outputs/apk/release/jamarr-tv.dm
 
       - name: Upload APKs to release
         uses: softprops/action-gh-release@v3.0.5
@@ -100,5 +103,6 @@ jobs:
           files: |
             android/app/build/outputs/apk/release/jamarr.apk
             android/tv/build/outputs/apk/release/jamarr-tv.apk
+            android/tv/build/outputs/apk/release/jamarr-tv.dm
           name: ${{ github.ref_name }}
           generate_release_notes: true
