@@ -536,10 +536,6 @@ class JamarrApiClient(
         execute(request)
     }
 
-    /**
-     * True when the server answers `/api/health`. Unauthenticated, and the one
-     * route that proves the API works rather than just the static SPA.
-     */
     /** Starts device-code sign-in (the TV app); [clientName] is shown on /activate. */
     suspend fun startDeviceSignIn(serverUrl: String, clientName: String): DeviceCodeStart =
         withContext(Dispatchers.IO) {
@@ -622,6 +618,10 @@ class JamarrApiClient(
         execute(Request.Builder().url(url).get().build())
     }
 
+    /**
+     * True when the server answers `/api/health`. Unauthenticated, and the one
+     * route that proves the API works rather than just the static SPA.
+     */
     suspend fun isServerReachable(serverUrl: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             val request = Request.Builder().url(apiUrl(serverUrl, "/api/health")).get().build()

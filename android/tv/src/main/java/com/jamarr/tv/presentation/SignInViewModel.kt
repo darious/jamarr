@@ -1,6 +1,7 @@
 package com.jamarr.tv.presentation
 
 import android.os.Build
+import android.security.NetworkSecurityPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jamarr.android.data.DevicePoll
@@ -54,6 +55,12 @@ class SignInViewModel(private val c: TvContainer) : ViewModel() {
     fun connect(url: String) {
         val server = runCatching { c.api.normalizeServerUrl(url) }.getOrElse {
             mutable.value = SignInUi.Server(url, "Start the address with http:// or https://")
+            return
+        }
+        // Release builds talk HTTPS only: say so, rather than "no server answered" when Android blocks plain HTTP.
+        val host = runCatching { java.net.URI(server).host }.getOrNull()
+        if (server.startsWith("http://") && host != null && !NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host)) {
+            mutable.value = SignInUi.Server(server, "This app only connects over HTTPS. Use your server's https:// address.")
             return
         }
         mutable.value = SignInUi.Server(server, busy = true)
