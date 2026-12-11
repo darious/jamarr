@@ -128,7 +128,9 @@
       // below cannot re-enter this function mid-navigation.
       redirectingToLogin = true;
       appInitializing = false;
-      goto("/login");
+      // Come back here after signing in (e.g. /activate?c=… from a TV's QR code).
+      const here = page.url.pathname + page.url.search;
+      goto(here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
       return;
     }
 

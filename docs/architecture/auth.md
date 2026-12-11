@@ -123,6 +123,33 @@ Recommended endpoints:
    - if refresh fails, redirect to login.
 5. Endpoints that cannot send headers (EventSource/SSE) authenticate via the httponly refresh cookie instead; access tokens are never placed in URLs (they would leak into reverse-proxy logs and browser history).
 
+### 4.2a Device-code flow (TV app)
+
+A TV has no keyboard worth typing a password on, so the TV app signs in the way
+streaming apps do: it shows a short code, and the user approves it from a
+browser that is already signed in.
+
+1. `POST /api/auth/device/start` (no auth; optional `client_name`) returns a
+   secret `device_code`, a short `user_code` (6 characters from an alphabet
+   without 0/O, 1/I/L, U/V lookalikes, shown as `K7Q-4MX`),
+   `verification_path` (`/activate`), `expires_in` (600) and `interval` (5).
+   Only the SHA-256 of the device code is stored (`auth_device_code`).
+2. The TV shows the code and a QR code for `<server>/activate?c=<code>`.
+3. On `/activate` the signed-in user sees the device's name, address and age
+   (`GET /api/auth/device?user_code=`) and approves or denies it
+   (`POST /api/auth/device/approve` / `deny`). Signed-out users go through
+   `/login?next=…` and come back.
+4. The TV polls `POST /api/auth/device/poll` every `interval` seconds:
+   202 `authorization_pending`, 429 `slow_down` (polling too fast),
+   403 `access_denied`, 410 `expired_token` (unknown, expired or used).
+   Once approved, one poll gets exactly what `/api/auth/login` returns (access
+   token + refresh cookie, a new rotation family). The code is consumed
+   atomically, so it works once.
+
+After that the TV is an ordinary refresh-cookie client. Refresh rotation
+extends the session by `REFRESH_TOKEN_TTL_DAYS` each time, so a TV that opens
+the app at least that often stays signed in.
+
 ### 4.3 Script / curl flow
 
 - Login to get an access token.

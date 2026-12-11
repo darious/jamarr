@@ -41,6 +41,7 @@ async def test_probe_paths_get_404(client, build_dir, path):
         "/",
         "/charts",
         "/login",
+        "/activate?c=K7Q4MX",
         "/settings/library",
         "/album/R.E.M./Murmur",  # route params may contain dots
         "/artist/some-mbid",

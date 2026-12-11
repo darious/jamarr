@@ -247,3 +247,84 @@ async def purge_expired_refresh_sessions(db: asyncpg.Connection) -> None:
         WHERE expires_at < NOW()
         """
     )
+
+
+# ============================================================================
+# Device-code sign-in (TV app)
+# ============================================================================
+#
+# A device with no keyboard (the TV app) asks for a pair of codes. It keeps the
+# long random device code to itself and shows the short user code. A user who
+# is already signed in elsewhere types the user code on /activate and approves
+# it; the device's next poll then exchanges its device code for an ordinary
+# refresh session, once.
+
+# No 0/O, 1/I/L or U/V lookalikes: the code is read off a TV across a room.
+USER_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTWXYZ23456789"
+USER_CODE_LENGTH = 6
+
+
+def normalize_user_code(code: str) -> str:
+    """Upper-case and drop separators and spaces ("k7q-4mx" -> "K7Q4MX")."""
+    return "".join(ch for ch in code.upper() if ch.isalnum())
+
+
+def format_user_code(code: str) -> str:
+    """Group the code for display ("K7Q4MX" -> "K7Q-4MX")."""
+    half = len(code) // 2
+    return f"{code[:half]}-{code[half:]}"
+
+
+async def create_device_code(
+    db: asyncpg.Connection,
+    device_code_hash: str,
+    user_code: str,
+    expires_at: datetime,
+    client_name: Optional[str],
+    ip: Optional[str],
+) -> None:
+    await db.execute(
+        """
+        INSERT INTO auth_device_code
+            (device_code_hash, user_code, client_name, ip, expires_at)
+        VALUES ($1, $2, $3, $4, $5)
+        """,
+        device_code_hash,
+        user_code,
+        client_name,
+        ip,
+        expires_at,
+    )
+
+
+async def get_device_code_by_hash(
+    db: asyncpg.Connection, device_code_hash: str
+) -> Optional[asyncpg.Record]:
+    return await db.fetchrow(
+        "SELECT * FROM auth_device_code WHERE device_code_hash = $1",
+        device_code_hash,
+    )
+
+
+async def get_pending_device_code(
+    db: asyncpg.Connection, user_code: str
+) -> Optional[asyncpg.Record]:
+    """A code a user may still approve or deny: unexpired and undecided."""
+    return await db.fetchrow(
+        """
+        SELECT * FROM auth_device_code
+        WHERE user_code = $1
+          AND expires_at > NOW()
+          AND approved_at IS NULL
+          AND denied_at IS NULL
+          AND consumed_at IS NULL
+        """,
+        user_code,
+    )
+
+
+async def purge_expired_device_codes(db: asyncpg.Connection) -> None:
+    """Drop codes a day after they expired; the day keeps them for the log."""
+    await db.execute(
+        "DELETE FROM auth_device_code WHERE expires_at < NOW() - INTERVAL '1 day'"
+    )

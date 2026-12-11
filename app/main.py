@@ -194,6 +194,7 @@ _BLOCKED_PATH_PATTERNS = re.compile(
 # with the top-level directories under web/src/routes/.
 _SPA_ROUTE_PREFIXES = frozenset({
     "",
+    "activate",
     "album",
     "artist",
     "artists",
