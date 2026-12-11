@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "FastAPI",
-    "version": "v2.0.3"
+    "version": "v2.1.0"
   },
   "paths": {
     "/art/test": {
@@ -3151,6 +3151,244 @@
             }
           },
           "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/device/start": {
+      "post": {
+        "summary": "Device Start",
+        "description": "Start device-code sign-in for a client with no keyboard (the TV app).\n\nReturns a secret ``device_code`` for the client to poll with and a short\n``user_code`` to show the user, who approves it at ``verification_path``\non this server while signed in. The client then polls\n``/api/auth/device/poll`` every ``interval`` seconds until ``expires_in``.",
+        "operationId": "device_start_api_auth_device_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceStartBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/device/poll": {
+      "post": {
+        "summary": "Device Poll",
+        "description": "Exchange an approved device code for a session.\n\n202 ``authorization_pending`` until a user approves the code; then 200\nwith the same body as ``/api/auth/login`` (and the refresh cookie), once.\n429 ``slow_down`` when polled faster than ``interval``; 403\n``access_denied`` when the user refused; 410 ``expired_token`` when the\ncode is unknown, expired or already used.",
+        "operationId": "device_poll_api_auth_device_poll_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevicePollBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/device": {
+      "get": {
+        "summary": "Device Lookup",
+        "description": "Describe a pending device code (client name, address, age) so the user\ncan check it is their device before approving it on /activate.",
+        "operationId": "device_lookup_api_auth_device_get",
+        "parameters": [
+          {
+            "name": "user_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Code"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/device/approve": {
+      "post": {
+        "summary": "Device Approve",
+        "description": "Approve a device code: that device signs in as the current user.",
+        "operationId": "device_approve_api_auth_device_approve_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/device/deny": {
+      "post": {
+        "summary": "Device Deny",
+        "description": "Refuse a device code: the device's next poll gets 403 access_denied.",
+        "operationId": "device_deny_api_auth_device_deny_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceDecisionBody"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
@@ -6672,6 +6910,54 @@
           "password"
         ],
         "title": "CreateUserBody"
+      },
+      "DeviceDecisionBody": {
+        "properties": {
+          "user_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "User Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_code"
+        ],
+        "title": "DeviceDecisionBody"
+      },
+      "DevicePollBody": {
+        "properties": {
+          "device_code": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Device Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_code"
+        ],
+        "title": "DevicePollBody"
+      },
+      "DeviceStartBody": {
+        "properties": {
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name"
+          }
+        },
+        "type": "object",
+        "title": "DeviceStartBody"
       },
       "FavoriteToggleRequest": {
         "properties": {

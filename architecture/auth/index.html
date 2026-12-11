@@ -920,6 +920,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#42a-device-code-flow-tv-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2a Device-code flow (TV app)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#43-script-curl-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2461,6 +2472,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#42a-device-code-flow-tv-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2a Device-code flow (TV app)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#43-script-curl-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2899,6 +2921,35 @@ are accepted for <code>/api/*</code> endpoints.</p>
 <li>if refresh fails, redirect to login.</li>
 <li>Endpoints that cannot send headers (EventSource/SSE) authenticate via the httponly refresh cookie instead; access tokens are never placed in URLs (they would leak into reverse-proxy logs and browser history).</li>
 </ol>
+<h3 id="42a-device-code-flow-tv-app">4.2a Device-code flow (TV app)<a class="headerlink" href="#42a-device-code-flow-tv-app" title="Permanent link">&para;</a></h3>
+<p>A TV has no keyboard worth typing a password on, so the TV app signs in the way
+streaming apps do: it shows a short code, and the user approves it from a
+browser that is already signed in.</p>
+<ol>
+<li><code>POST /api/auth/device/start</code> (no auth; optional <code>client_name</code>) returns a
+   secret <code>device_code</code>, a short <code>user_code</code> (6 characters from an alphabet
+   without 0/O, 1/I/L, U/V lookalikes, shown as <code>K7Q-4MX</code>),
+   <code>verification_path</code> (<code>/activate</code>), <code>expires_in</code> (600) and <code>interval</code> (5).
+   Only the SHA-256 of the device code is stored (<code>auth_device_code</code>).</li>
+<li>The TV shows the code and a QR code for <code>&lt;server&gt;/activate?c=&lt;code&gt;</code>.</li>
+<li>On <code>/activate</code> the signed-in user sees the device's name, address and age
+   (<code>GET /api/auth/device?user_code=</code>) and approves or denies it
+   (<code>POST /api/auth/device/approve</code> / <code>deny</code>). Signed-out users go through
+   <code>/login?next=…</code> and come back. The name is whatever the device sent, so the
+   page also warns when the code was requested from another network than the
+   browser (<code>same_network</code>: same address, or both in one private /24): a code
+   started elsewhere and sent as a link is how device-code phishing works
+   (RFC 8628 §5.4).</li>
+<li>The TV polls <code>POST /api/auth/device/poll</code> every <code>interval</code> seconds:
+   202 <code>authorization_pending</code>, 429 <code>slow_down</code> (polling too fast),
+   403 <code>access_denied</code>, 410 <code>expired_token</code> (unknown, expired or used).
+   Once approved, one poll gets exactly what <code>/api/auth/login</code> returns (access
+   token + refresh cookie, a new rotation family). The code is consumed
+   atomically, so it works once.</li>
+</ol>
+<p>After that the TV is an ordinary refresh-cookie client. Refresh rotation
+extends the session by <code>REFRESH_TOKEN_TTL_DAYS</code> each time, so a TV that opens
+the app at least that often stays signed in.</p>
 <h3 id="43-script-curl-flow">4.3 Script / curl flow<a class="headerlink" href="#43-script-curl-flow" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Login to get an access token.</li>

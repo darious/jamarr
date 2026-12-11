@@ -5242,6 +5242,203 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.auth_device_code",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": "nextval('auth_device_code_id_seq'::regclass)"
+        },
+        {
+          "name": "device_code_hash",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "user_code",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "client_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "ip",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "last_polled_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "approved_user_id",
+          "type": "bigint",
+          "nullable": true
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "denied_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "consumed_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "auth_device_code_pkey",
+          "def": "CREATE UNIQUE INDEX auth_device_code_pkey ON public.auth_device_code USING btree (id)",
+          "table": "public.auth_device_code",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "auth_device_code_device_code_hash_key",
+          "def": "CREATE UNIQUE INDEX auth_device_code_device_code_hash_key ON public.auth_device_code USING btree (device_code_hash)",
+          "table": "public.auth_device_code",
+          "columns": [
+            "device_code_hash"
+          ]
+        },
+        {
+          "name": "auth_device_code_user_code_key",
+          "def": "CREATE UNIQUE INDEX auth_device_code_user_code_key ON public.auth_device_code USING btree (user_code)",
+          "table": "public.auth_device_code",
+          "columns": [
+            "user_code"
+          ]
+        },
+        {
+          "name": "idx_auth_device_code_expires_at",
+          "def": "CREATE INDEX idx_auth_device_code_expires_at ON public.auth_device_code USING btree (expires_at)",
+          "table": "public.auth_device_code",
+          "columns": [
+            "expires_at"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "auth_device_code_created_at_not_null",
+          "type": "n",
+          "def": "NOT NULL created_at",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "created_at"
+          ]
+        },
+        {
+          "name": "auth_device_code_device_code_hash_not_null",
+          "type": "n",
+          "def": "NOT NULL device_code_hash",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "device_code_hash"
+          ]
+        },
+        {
+          "name": "auth_device_code_expires_at_not_null",
+          "type": "n",
+          "def": "NOT NULL expires_at",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "expires_at"
+          ]
+        },
+        {
+          "name": "auth_device_code_id_not_null",
+          "type": "n",
+          "def": "NOT NULL id",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "auth_device_code_user_code_not_null",
+          "type": "n",
+          "def": "NOT NULL user_code",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "user_code"
+          ]
+        },
+        {
+          "name": "auth_device_code_approved_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (approved_user_id) REFERENCES \"user\"(id) ON DELETE CASCADE",
+          "table": "public.auth_device_code",
+          "referenced_table": "public.user",
+          "columns": [
+            "approved_user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "auth_device_code_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "auth_device_code_device_code_hash_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (device_code_hash)",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "device_code_hash"
+          ]
+        },
+        {
+          "name": "auth_device_code_user_code_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (user_code)",
+          "table": "public.auth_device_code",
+          "referenced_table": "",
+          "columns": [
+            "user_code"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -5621,6 +5818,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (user_id) REFERENCES \"user\"(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.auth_device_code",
+      "columns": [
+        "approved_user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.user",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (approved_user_id) REFERENCES \"user\"(id) ON DELETE CASCADE"
     }
   ],
   "functions": [
