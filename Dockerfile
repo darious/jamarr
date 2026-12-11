@@ -1,8 +1,7 @@
 # Stage 1: Build Frontend
-FROM node:22-slim AS frontend-builder
+FROM node:26-slim AS frontend-builder
 WORKDIR /app/web
 COPY web/package*.json ./
-RUN npm install -g npm@11.7.0
 RUN npm install
 COPY web/ .
 RUN npx svelte-kit sync

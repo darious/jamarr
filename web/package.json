@@ -27,7 +27,7 @@
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/vite": "^4.3.5",
     "@types/d3-scale": "^4.0.9",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "@typescript-eslint/types": "^8.75.0",
     "jsdom": "^31.1.0",
     "postcss": "^8.5.34",

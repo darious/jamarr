@@ -27,7 +27,7 @@ updates:
       # not support it yet. Remove when svelte-check/vite build against TS 7.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # @types/node must track the runtime major (node:22-slim in Dockerfile),
+      # @types/node must track the runtime major (node:26-slim in Dockerfile),
       # not lead it. Bump together with the base image.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
