@@ -73,6 +73,17 @@ android {
             buildConfigField("String", "UPDATE_REPO", "\"\"")
             manifestPlaceholders["appLabel"] = "Jamarr Dev"
         }
+        // Release code (R8) for measuring speed on a TV, but the Dev app's id and the debug key, so it installs over
+        // "Jamarr Dev" (keeping its sign-in) and never over the release app, and never updates itself.
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-bench"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            buildConfigField("String", "UPDATE_REPO", "\"\"")
+            manifestPlaceholders["appLabel"] = "Jamarr Dev"
+        }
     }
 
     compileOptions {

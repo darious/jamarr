@@ -38,11 +38,14 @@ class NavigatorTest {
     }
 
     @Test
-    fun libraryPagesReplaceEachOther() {
+    fun historyFavouritesAndChartsAreSectionsOfTheirOwn() {
         val n = Navigator(Route.Home)
-        n.openSection(Section.Library)
-        n.replaceTop(Route.Library(LibraryPage.Charts))
+        n.openSection(Section.Charts)
         assertEquals(listOf(Route.Library(LibraryPage.Charts)), n.backStack.value)
+        assertEquals(Section.Charts, n.current.section)
+        n.push(Route.Album("r", "Arrival", "ABBA", n.current.section))
+        n.openSection(Section.Favourites)
+        assertEquals(listOf(Route.Library(LibraryPage.Favourites)), n.backStack.value)
     }
 
     @Test

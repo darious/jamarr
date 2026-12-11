@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -48,6 +49,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +80,8 @@ import kotlinx.coroutines.delay
 /**
  * Now Playing: the cover on a blurred copy of itself, title, artist, album, the stream's quality, a progress bar
  * (focus it and Left/Right seek 10 s), the transport controls (focus starts on play/pause), Up next and the queue.
- * The cover drifts slowly so a long album doesn't mark the screen. Back returns to where you were.
+ * The cover drifts slowly so a long album doesn't mark the screen, and the screen stays on while music plays here.
+ * Stop ends playback and clears the queue. Back returns to where you were.
  */
 @Composable
 fun NowPlayingScreen() {
@@ -92,6 +95,13 @@ fun NowPlayingScreen() {
     var position by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { playButton.requestFocusWhenReady() }
     LaunchedEffect(Unit) { while (true) { position = player.positionMs(); delay(500L) } }
+    // While music plays, Now Playing stays on screen instead of the TV's screensaver (the cover drifts against
+    // burn-in); paused, or on any other screen, the screensaver comes as usual.
+    val view = LocalView.current
+    DisposableEffect(state.isPlaying) {
+        view.keepScreenOn = state.isPlaying
+        onDispose { view.keepScreenOn = false }
+    }
 
     val track = state.current
     if (track == null) {
@@ -151,7 +161,6 @@ fun NowPlayingScreen() {
                         Badge(l.originalQualityLabel, fill = Color(0x38FF006E))
                         if (l.quality != "original") Badge("Streaming ${l.qualityLabel}", fill = Color(0x1AFFFFFF))
                     }
-                    Badge("Playing on this TV", fill = Color(0x1AFFFFFF))
                 }
                 ProgressBar(position, state.durationMs, onSeek = player::seekBy, modifier = Modifier.padding(top = 24.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp), modifier = Modifier.padding(top = 13.dp)) {
@@ -167,6 +176,7 @@ fun NowPlayingScreen() {
                         when (state.repeatMode) { Player.REPEAT_MODE_ONE -> "Repeat one"; Player.REPEAT_MODE_ALL -> "Repeat all"; else -> "Repeat off" },
                         player::cycleRepeat, tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) JColors.AccentText else JColors.Text,
                     )
+                    RoundButton(JIcons.Stop, "Stop", { player.stop(); actions.navigator.back() })
                     Box(Modifier.weight(1f))
                     RoundButton(JIcons.More, "Track menu", { actions.openMenu(TrackMenuTarget(track)) })
                 }

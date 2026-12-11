@@ -45,8 +45,6 @@ import com.jamarr.tv.ui.components.AlbumTile
 import com.jamarr.tv.ui.components.ArtImage
 import com.jamarr.tv.ui.components.ArtistTile
 import com.jamarr.tv.ui.components.CardRow
-import com.jamarr.tv.ui.components.JIcons
-import com.jamarr.tv.ui.components.PillButton
 import com.jamarr.tv.ui.components.QualityBadge
 import com.jamarr.tv.ui.components.focusMemory
 import com.jamarr.tv.ui.components.formatLength
@@ -62,9 +60,9 @@ private sealed interface Hero {
 }
 
 /**
- * Home: the focused card fills the top right (hero) with its title, artist and Play / Shuffle; below it, a vertical
- * page of sideways rows (Recently added, Jump back in, New releases, artists). The focused row's title stays at a
- * fixed height; Up from the first row reaches the hero's buttons.
+ * Home: the focused card fills the top right (hero) with its title, artist and details; below it, a vertical page
+ * of sideways rows (Recently added, Jump back in, New releases, artists). The focused row's title stays at a fixed
+ * height. The hero only shows the card: OK opens it, the remote's Play key plays it, hold OK for its menu.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -85,7 +83,7 @@ fun HomeScreen() {
         }
         Box(Modifier.fillMaxSize()) {
             HeroBackdrop(hero)
-            HeroText(hero, actions, Modifier.padding(start = JDimens.ContentStart, top = 42.dp).width(390.dp))
+            HeroText(hero, Modifier.padding(start = JDimens.ContentStart, top = 42.dp).width(390.dp))
             CompositionLocalProvider(LocalBringIntoViewSpec provides rememberPinnedRowSpec(25.dp)) {
                 LazyColumn(
                     Modifier.fillMaxSize().padding(top = 210.dp),
@@ -102,7 +100,8 @@ fun HomeScreen() {
                                         onClick = { actions.openAlbum(a.albumMbid, a.title, a.artist) },
                                         badge = if (a.hires) "HI-RES" else null,
                                         onFocus = { hero = Hero.Album(a, row.title) },
-                                        onLongClick = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Queue) },
+                                        onLongClick = { actions.albumMenu(a.albumMbid, a.title, a.artist, a.artSha1) },
+                                        onPlay = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Play) },
                                         focusModifier = Modifier.focusMemory(memory, k).then(if (r == 0 && i == 0) Modifier.focusRequester(first) else Modifier),
                                     )
                                 }
@@ -113,6 +112,8 @@ fun HomeScreen() {
                                         onClick = { actions.openArtist(a.mbid, a.name) },
                                         size = 110.dp,
                                         onFocus = { hero = Hero.Artist(a, row.title) },
+                                        onLongClick = { actions.artistMenu(a.mbid, a.name, a.artSha1) },
+                                        onPlay = { actions.artist(a.mbid, a.name, Actions.How.Play) },
                                         focusModifier = Modifier.focusMemory(memory, "r:${row.title}:${a.key}")
                                             .then(if (r == 0 && rows[0].albums.isEmpty() && a == row.artists.first()) Modifier.focusRequester(first) else Modifier),
                                     )
@@ -146,7 +147,7 @@ private fun HeroBackdrop(hero: Hero?) {
 }
 
 @Composable
-private fun HeroText(hero: Hero?, actions: Actions, modifier: Modifier) {
+private fun HeroText(hero: Hero?, modifier: Modifier) {
     when (hero) {
         is Hero.Album -> Column(modifier) {
             val a = hero.card
@@ -157,10 +158,6 @@ private fun HeroText(hero: Hero?, actions: Actions, modifier: Modifier) {
                 val meta = listOfNotNull(a.year, a.trackCount?.let { "$it tracks" }, a.durationSeconds?.takeIf { it > 0 }?.let(::formatLength)).joinToString(" · ")
                 if (meta.isNotBlank()) Text(meta, style = J.type.body, color = JColors.Muted)
                 if (a.hires) QualityBadge("HI-RES")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 15.dp)) {
-                PillButton("Play", JIcons.Play, { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Play) }, primary = true)
-                PillButton("Shuffle", JIcons.Shuffle, { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Shuffle) })
             }
         }
         is Hero.Artist -> Column(modifier) {

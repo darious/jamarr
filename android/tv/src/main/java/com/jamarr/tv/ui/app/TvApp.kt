@@ -20,7 +20,7 @@ import com.jamarr.tv.ui.screens.PlaylistsScreen
 import com.jamarr.tv.ui.screens.SearchScreen
 import com.jamarr.tv.ui.screens.SettingsScreen
 import com.jamarr.tv.ui.screens.SignInScreen
-import com.jamarr.tv.ui.shell.TrackMenu
+import com.jamarr.tv.ui.shell.ItemMenu
 import com.jamarr.tv.ui.shell.TvShell
 
 /** Route → screen, inside the shell; the track menu and notices sit over everything. */
@@ -33,10 +33,12 @@ fun TvApp(navigator: Navigator, onExit: () -> Unit) {
     val message by actions.message.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalActions provides actions) {
         TvShell(
-            navigator, onExit,
+            // Backing out of the app ends the music; the remote's Home button leaves it playing.
+            navigator, { c.player.stop(); onExit() },
             playing = player.isPlaying, hasQueue = player.queue.isNotEmpty(),
             message = message, onMessageShown = actions::clearMessage,
-            overlay = { menu?.let { TrackMenu(it, actions) } },
+            overlayOpen = menu != null,
+            overlay = { menu?.let { ItemMenu(it, actions) } },
         ) { route ->
             when (route) {
                 Route.SignIn -> SignInScreen()

@@ -70,7 +70,8 @@ fun AlbumGrid(albums: List<AlbumCard>, memory: FocusMemory, first: FocusRequeste
                     a.title, listOfNotNull(a.artist, a.year).joinToString(" · "), a.artSha1, a.key,
                     onClick = { actions.openAlbum(a.albumMbid, a.title, a.artist) },
                     badge = if (a.hires) "HI-RES" else null,
-                    onLongClick = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Queue) },
+                    onLongClick = { actions.albumMenu(a.albumMbid, a.title, a.artist, a.artSha1) },
+                    onPlay = { actions.album(a.albumMbid, a.title, a.artist, Actions.How.Play) },
                     focusModifier = Modifier.focusMemory(memory, a.key).then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                 )
             }

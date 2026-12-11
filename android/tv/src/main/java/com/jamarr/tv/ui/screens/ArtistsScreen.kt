@@ -89,6 +89,8 @@ fun ArtistsScreen() {
                                 ArtistTile(
                                     a.name, sub, a.artSha1, a.mbid ?: a.name,
                                     onClick = { actions.openArtist(a.mbid, a.name) },
+                                    onLongClick = { actions.artistMenu(a.mbid, a.name, a.artSha1) },
+                                    onPlay = { actions.artist(a.mbid, a.name, com.jamarr.tv.ui.app.Actions.How.Play) },
                                     focusModifier = Modifier.focusMemory(memory, a.mbid ?: a.name).then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                                 )
                             }

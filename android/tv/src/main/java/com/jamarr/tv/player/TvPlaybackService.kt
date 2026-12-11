@@ -47,6 +47,7 @@ class TvPlaybackService : MediaSessionService() {
     private lateinit var resolver: StreamUrlResolver
     private val errorPolicy = PlaybackErrorPolicy()
     private var recoveryJob: Job? = null
+    private var idleJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -78,6 +79,7 @@ class TvPlaybackService : MediaSessionService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) currentTrackId(player)?.let(errorPolicy::notePlaying)
                 publishLabels(player)
+                watchIdle(player)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishLabels(player)
@@ -93,6 +95,23 @@ class TvPlaybackService : MediaSessionService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+    /**
+     * Music that plays never stops by itself. A pause (or the end of the queue) that lasts [IDLE_STOP_MS] ends the
+     * player: the queue is cleared and the session goes, so nothing lingers in the background.
+     */
+    private fun watchIdle(player: Player) {
+        idleJob?.cancel()
+        if (player.isPlaying || player.mediaItemCount == 0) return
+        idleJob = scope.launch {
+            delay(IDLE_STOP_MS)
+            if (!player.isPlaying) {
+                Log.i(TAG, "idle for ${IDLE_STOP_MS / 60_000} min: stopping")
+                player.stop()
+                player.clearMediaItems()
+            }
+        }
+    }
 
     /** Leaving the app keeps the music; with nothing playing the service goes. */
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -190,5 +209,6 @@ class TvPlaybackService : MediaSessionService() {
         const val TAG = "JamarrTvPlayer"
         const val PROGRESS_MS = 5_000L
         const val RETRY_MS = 10_000L
+        const val IDLE_STOP_MS = 30 * 60 * 1000L
     }
 }
