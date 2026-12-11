@@ -46,6 +46,7 @@ fun SettingsScreen() {
     val name by vm.displayName.collectAsStateWithLifecycle()
     val quality by vm.quality.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
+    val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocusWhenReady() }
 
@@ -61,6 +62,14 @@ fun SettingsScreen() {
             items(StreamQuality.entries.size) { i ->
                 val q = StreamQuality.entries[i]
                 Row1(q.label, if (q == StreamQuality.Original) "The file as it is in the library. Best on the home network." else null, if (quality == q.value) "Selected" else null, { vm.setQuality(q) }, check = quality == q.value)
+            }
+            item { SectionLabel("Search", Modifier.padding(start = 8.dp, top = 16.dp, bottom = 4.dp)) }
+            item {
+                Row1(
+                    "Clear recent searches",
+                    if (recent.isEmpty()) "None saved" else recent.take(4).joinToString(", "),
+                    null, vm::clearRecentSearches,
+                )
             }
             item { SectionLabel("About", Modifier.padding(start = 8.dp, top = 16.dp, bottom = 4.dp)) }
             item {

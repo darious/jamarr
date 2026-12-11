@@ -81,6 +81,8 @@ class TvSettings(private val context: Context) : CookieStore {
         }
     }
 
+    suspend fun clearRecentSearches() = context.tvDataStore.edit { it.remove(recentSearches) }
+
     override suspend fun loadCookies(): Set<String> = context.tvDataStore.data.first()[cookies].orEmpty()
 
     override suspend fun saveCookies(cookies: Collection<String>) {

@@ -31,4 +31,6 @@ class SettingsViewModel(private val c: TvContainer) : ViewModel() {
     fun checkForUpdate() = viewModelScope.launch { c.updater.check(force = true) }
     fun installUpdate() = viewModelScope.launch { c.updater.install() }
     fun signOut() = viewModelScope.launch { c.signOut() }
+    val recentSearches: StateFlow<List<String>> = c.settings.recent.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun clearRecentSearches() = viewModelScope.launch { c.settings.clearRecentSearches() }
 }

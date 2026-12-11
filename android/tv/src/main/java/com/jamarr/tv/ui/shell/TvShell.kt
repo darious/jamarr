@@ -27,6 +27,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -123,10 +125,18 @@ fun TvShell(
         object : ViewModelStoreOwner { override val viewModelStore = store }
     }
 
+    // Started behind the TV's screensaver, the screen's own focus request can miss and focus falls on the strip's
+    // first icon. Until the user presses a key, the window coming to the front puts focus on the screen instead.
+    val window = LocalWindowInfo.current
+    val keyPressed = remember { booleanArrayOf(false) }
+    LaunchedEffect(window.isWindowFocused) {
+        if (window.isWindowFocused && !keyPressed[0] && strip.hasFocus && !route.fullScreen()) contentFocus.requestFocusWhenReady()
+    }
+
     CompositionLocalProvider(LocalShellFocus provides shellFocus) {
         Box(
             // No background of its own: the window's (themes.xml) is already under everything.
-            Modifier.fillMaxSize().onKeyEvent { e ->
+            Modifier.fillMaxSize().onPreviewKeyEvent { keyPressed[0] = true; false }.onKeyEvent { e ->
                 if (e.code != android.view.KeyEvent.KEYCODE_SEARCH || route == Route.SignIn) return@onKeyEvent false
                 if (e.isDown) navigator.openSection(Section.Search)
                 true
