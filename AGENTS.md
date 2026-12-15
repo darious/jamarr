@@ -243,7 +243,8 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   that asset name and its GitHub SHA-256 digest — rename it and installs stop
   updating. Plays reach History through the same queue/index/progress reports
   as the phone (client id `tv-…`). The TV is a design-canvas build: tokens in
-  `ui/theme/Theme.kt` are canvas px ÷ 2. Compose for TV exposes no text to
+  `ui/theme/Theme.kt` are canvas px ÷ 2. The launcher tile is a flat 16:9 PNG
+  (`drawable-xhdpi/banner.png`): a layer-list with dp insets gets squashed. Compose for TV exposes no text to
   `uiautomator dump`: check emulator state with screencaps (`skypipe_gtv` AVD).
 - Cast items carry Jamarr identity in media `customData` (`jamarrTrackId`,
   `jamarrSource` server|android, `jamarrContentPath`); server re-adopts its own
