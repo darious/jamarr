@@ -82,9 +82,16 @@ fun SettingsScreen() {
                     is UpdateState.Installing -> Triple("Installing ${u.update.versionName}", "Android may ask you to confirm", null)
                     is UpdateState.NeedsPermission -> Triple("Allow Jamarr to install updates", "Android settings › Apps › Special app access › Install unknown apps", "Try again")
                     is UpdateState.Failed -> Triple("Jamarr TV ${vm.version}", u.message, "Try again")
+                    is UpdateState.LeftToStore -> Triple("Jamarr TV ${vm.version}", "${u.label ?: "The app that installed it"} keeps it up to date", null)
                 }
-                val install = update is UpdateState.Available || update is UpdateState.NeedsPermission
-                Row1(title, sub, action, { if (install) vm.installUpdate() else vm.checkForUpdate() })
+                val press: () -> Unit = {
+                    when (update) {
+                        is UpdateState.Available, is UpdateState.NeedsPermission -> vm.installUpdate()
+                        is UpdateState.LeftToStore -> Unit
+                        else -> vm.checkForUpdate()
+                    }
+                }
+                Row1(title, sub, action, press)
             }
         }
     }

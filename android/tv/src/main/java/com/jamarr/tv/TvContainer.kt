@@ -9,6 +9,7 @@ import com.jamarr.android.data.JamarrCookieJar
 import com.jamarr.android.playback.StreamUrlResolver
 import com.jamarr.tv.data.TvSettings
 import com.jamarr.tv.player.TvPlayer
+import com.jamarr.tv.updates.AndroidInstallSource
 import com.jamarr.tv.updates.GitHubUpdater
 import com.jamarr.tv.updates.PackageInstallerApk
 import kotlinx.coroutines.CompletableDeferred
@@ -84,6 +85,8 @@ class TvContainer(val app: Application) {
         client = OkHttpClient(),
         cacheDir = app.cacheDir,
         installer = PackageInstallerApk(app),
+        installSource = AndroidInstallSource(app),
+        ownPackage = app.packageName,
         scope = scope,
         deviceSdk = Build.VERSION.SDK_INT,
     )

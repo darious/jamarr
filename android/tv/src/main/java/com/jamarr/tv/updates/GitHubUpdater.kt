@@ -41,7 +41,8 @@ sealed interface InstallResult {
  * Updates from GitHub releases: lists [repo]'s releases, picks the newest android-v* one with a TV APK
  * ([ReleasePicker]), downloads it into [cacheDir], checks its SHA-256 and passes it to [installer], with the
  * release's dex metadata when [deviceSdk] can use it (best effort: the APK installs alone otherwise). With no
- * [repo] (debug builds) it does nothing.
+ * [repo] (debug builds) it does nothing, and neither while the app store that installed [ownPackage] updates it
+ * ([installSource], asked before every check and install).
  */
 class GitHubUpdater(
     val currentName: String,
@@ -50,6 +51,8 @@ class GitHubUpdater(
     private val client: OkHttpClient,
     private val cacheDir: File,
     private val installer: ApkInstaller,
+    private val installSource: InstallSource,
+    private val ownPackage: String,
     scope: CoroutineScope,
     private val deviceSdk: Int,
     private val apiBase: String = "https://api.github.com",
@@ -91,14 +94,19 @@ class GitHubUpdater(
         scope.launch(Dispatchers.IO) { removeOldDownloads() }
     }
 
-    /** Looks for a newer release. Without [force], skips when the last check is recent. */
+    /**
+     * Looks for a newer release, unless an app store updates this copy. Call it each time the app comes to the front.
+     * Without [force], skips when the last check is recent.
+     */
     suspend fun check(force: Boolean = false) {
         if (!enabled) return
         lock.withLock {
             val s = mutable.value
             if (s is UpdateState.Downloading || s is UpdateState.Installing) return
+            if (leftToStore()) return
             val last = lastCheckAt
-            if (!force && last != null && clock() - last < CHECK_EVERY_MS && s !is UpdateState.Failed) return
+            val recent = last != null && clock() - last < CHECK_EVERY_MS
+            if (!force && recent && s !is UpdateState.Failed && s !is UpdateState.LeftToStore) return
             mutable.value = UpdateState.Checking
             mutable.value = try {
                 val update = ReleasePicker.pick(fetchReleases(), currentCode)
@@ -116,6 +124,7 @@ class GitHubUpdater(
     /** Downloads the available update, verifies it and starts the install. */
     suspend fun install() {
         lock.withLock {
+            if (leftToStore()) return
             val update = available ?: return
             if (!installer.canInstall()) {
                 mutable.value = UpdateState.NeedsPermission(update)
@@ -147,6 +156,14 @@ class GitHubUpdater(
                 mutable.value = UpdateState.Failed("The update didn't download: ${e.reason()}", update)
             }
         }
+    }
+
+    /** Whether an app store updates this copy now; if so, forgets what was found here. */
+    private suspend fun leftToStore(): Boolean {
+        val store = withContext(Dispatchers.IO) { installSource.installer() }?.takeIf { it.updatesThisApp(ownPackage) } ?: return false
+        available = null
+        mutable.value = UpdateState.LeftToStore(store.label)
+        return true
     }
 
     private suspend fun fetchReleases(): List<GitHubRelease> = withContext(Dispatchers.IO) {

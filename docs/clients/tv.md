@@ -76,6 +76,16 @@ Settings › About, checks the APK's SHA-256 against GitHub's digest and
 installs it. The first update asks Android for "Install unknown apps"; from
 Android 12 later updates install without a prompt.
 
+If an app store installed Jamarr, that store updates it and Jamarr doesn't:
+it checks, offers and downloads nothing, and Settings › About says who keeps
+it up to date. A store here is any installed, enabled app that Android names
+as Jamarr's installer, that people can open, and that keeps other apps up to
+date (it may install apps as part of the system, or declares that it updates
+them without asking). Copies installed over adb, or by opening the APK in a
+file manager or browser, go on updating themselves, and so does Jamarr when
+the store is removed or disabled. Updating over adb or from a file takes a
+copy away from its store.
+
 Release builds talk to the server over HTTPS only (like the phone's). Debug
 builds ("Jamarr Dev", `.debug` id) allow plain HTTP for a dev server on the
 LAN and never update themselves.

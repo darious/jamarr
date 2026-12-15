@@ -241,8 +241,11 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   (`android-vX.Y.Z` → versionName/Code); `android_release.yml` attaches
   `jamarr-tv.apk`, and the app's updater (`updates/ReleasePicker`) looks for exactly
   that asset name and its GitHub SHA-256 digest — rename it and installs stop
-  updating. Plays reach History through the same queue/index/progress reports
-  as the phone (client id `tv-…`). The TV is a design-canvas build: tokens in
+  updating. A copy an app store installed is left to that store: the rule is
+  `InstallerInfo.updatesThisApp` (`updates/Updates.kt`; general, no list of stores),
+  asked at every check and install. Try it with `adb install -i <package>` and a
+  build that has an `UPDATE_REPO` (debug builds have none). Plays reach History through
+  the same queue/index/progress reports as the phone (client id `tv-…`). The TV is a design-canvas build: tokens in
   `ui/theme/Theme.kt` are canvas px ÷ 2. The launcher tile is a flat 16:9 PNG
   (`drawable-xhdpi/banner.png`): a layer-list with dp insets gets squashed. Compose for TV exposes no text to
   `uiautomator dump`: check emulator state with screencaps (`skypipe_gtv` AVD).
