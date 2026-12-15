@@ -7,8 +7,41 @@ import kotlinx.serialization.Serializable
  * In-app updates from this repository's GitHub releases. Each android-vX.Y.Z release carries the TV app as
  * `jamarr-tv.apk` (plus `jamarr-tv.dm`, its Baseline Profile for Android 12+), next to the phone app's APK.
  * The TV checks at start (at most every 6 h) and from Settings › About, downloads a newer APK, checks its SHA-256
- * against GitHub's asset digest and hands it to Android's package installer.
+ * against GitHub's asset digest and hands it to Android's package installer. A copy that an app store installed is
+ * left to that store ([InstallerInfo.updatesThisApp]).
  */
+
+/** Where this copy of Jamarr came from, as Android knows it. Asked anew each time: it can change while Jamarr runs. */
+fun interface InstallSource {
+    /** The installer of record (whoever installed or updated Jamarr last); null: none (adb), or no longer installed. */
+    fun installer(): InstallerInfo?
+}
+
+data class InstallerInfo(
+    val packageName: String,
+    /** The name people know it by; null when Android doesn't have one. */
+    val label: String?,
+    val enabled: Boolean,
+    /** It has a screen of its own that people can open, from the launcher or as the launcher. */
+    val canBeOpened: Boolean,
+    /** It may install apps as part of the system, or declares that it updates apps without asking. */
+    val canUpdateApps: Boolean,
+    /** Android 13+: the installer said that it installed an APK file somebody had opened. */
+    val openedAsFile: Boolean,
+)
+
+/**
+ * Whether this installer is an app store of some kind, which will update Jamarr too, so that exactly one of them does.
+ * There is no list of stores; each condition rules out something that installs once and never comes back:
+ * - [InstallerInfo.canUpdateApps]: file managers and browsers, which only ask for "Install unknown apps".
+ * - [InstallerInfo.canBeOpened]: the system's own installers (package installer, adb's shell, set-up and restore
+ *   tools). They may install anything, but nobody opens them to look for updates.
+ * - [InstallerInfo.openedAsFile]: a file manager or browser that the package installer names as the installer.
+ *
+ * When in doubt the answer is no: then Jamarr goes on updating itself.
+ */
+fun InstallerInfo.updatesThisApp(ownPackage: String): Boolean =
+    packageName != ownPackage && enabled && canUpdateApps && canBeOpened && !openedAsFile
 
 /** A published release newer than the running build. */
 data class AvailableUpdate(
@@ -35,6 +68,8 @@ sealed interface UpdateState {
     /** Android hasn't allowed Jamarr to install apps yet ("Install unknown apps"). */
     data class NeedsPermission(val update: AvailableUpdate) : UpdateState
     data class Failed(val message: String, val update: AvailableUpdate? = null) : UpdateState
+    /** The app store that installed Jamarr updates it: Jamarr checks, offers and downloads nothing itself. */
+    data class LeftToStore(val label: String?) : UpdateState
 }
 
 @Serializable
