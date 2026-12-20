@@ -827,7 +827,7 @@
                                 </tr>
                             </thead>
                             <tbody class="text-sm">
-                                {#each stats.categories.sort( (a, b) => a.name.localeCompare(b.name), ) as category}
+                                {#each [...stats.categories].sort( (a, b) => a.name.localeCompare(b.name), ) as category}
                                     <tr
                                         class="border-b border-subtle last:border-0 hover:bg-surface-3 transition-colors"
                                     >
