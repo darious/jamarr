@@ -61,6 +61,7 @@
         daily: { day: string; plays: number }[];
         artists: {
           artist: string;
+          mbid: string;
           art_sha1: string | null;
           plays: number;
         }[];
@@ -1296,7 +1297,7 @@
           <p class="text-muted text-sm">No data.</p>
         {:else}
           <div class="space-y-2 text-sm">
-            {#each data.stats.artists.slice(0, 10) as artist (artist.artist)}
+            {#each data.stats.artists.slice(0, 10) as artist (artist.mbid)}
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                   <div
