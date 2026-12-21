@@ -98,7 +98,7 @@ jobs:
           cp tv/build/outputs/apk/release/tv-release.dm tv/build/outputs/apk/release/jamarr-tv.dm
 
       - name: Upload APKs to release
-        uses: softprops/action-gh-release@v3.0.5
+        uses: softprops/action-gh-release@v3.0.6
         with:
           files: |
             android/app/build/outputs/apk/release/jamarr.apk
