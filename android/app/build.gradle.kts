@@ -117,7 +117,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
-    implementation("org.jupnp:org.jupnp:3.0.6") {
+    implementation("org.jupnp:org.jupnp:4.0.0") {
         exclude(group = "org.osgi")
     }
     implementation("org.jupnp:org.jupnp.support:3.0.6") {
