@@ -123,7 +123,7 @@ dependencies {
     implementation("org.jupnp:org.jupnp.support:3.0.6") {
         exclude(group = "org.osgi")
     }
-    implementation("org.jupnp:org.jupnp.android:3.0.6") {
+    implementation("org.jupnp:org.jupnp.android:4.0.0") {
         exclude(group = "org.osgi")
     }
     implementation("org.eclipse.jetty:jetty-server:9.4.58.v20250814")
