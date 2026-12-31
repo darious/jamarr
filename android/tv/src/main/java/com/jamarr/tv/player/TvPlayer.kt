@@ -32,22 +32,44 @@ data class PlayerState(
 }
 
 /**
- * The UI's handle on [TvPlaybackService]: a [MediaController] connected once for the app's life, its state as a
- * [StateFlow], and the commands the screens send (play a list from a track, add to the queue, play next, transport).
+ * The UI's handle on [TvPlaybackService]: a [MediaController], its state as a [StateFlow], and the commands the
+ * screens send (play a list from a track, add to the queue, play next, transport).
+ *
+ * It connects when something is queued, and the service ends its session (disconnecting it) once nothing is, so an
+ * empty session never sits in the system's list. Commands that only act on what is queued don't connect.
+ * Main thread only.
  */
-class TvPlayer(context: Context, private val scope: CoroutineScope, private val artworkUrl: (String?) -> String?) {
+class TvPlayer(private val context: Context, private val scope: CoroutineScope, private val artworkUrl: (String?) -> String?) {
     private val token = SessionToken(context, ComponentName(context, TvPlaybackService::class.java))
-    private val controller: Deferred<MediaController> = scope.async {
-        MediaController.Builder(context, token).buildAsync().await().also { c ->
-            c.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) = publish(player)
-            })
-            publish(c)
-        }
-    }
+    private var connection: Deferred<MediaController>? = null
 
     private val mutable = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = mutable.asStateFlow()
+
+    /** The live connection, or a new one when there is none or the service ended the last. */
+    private fun connect(): Deferred<MediaController> {
+        connection?.let { if (it.isActive || connected(it) != null) return it }
+        return scope.async {
+            MediaController.Builder(context, token)
+                .setListener(object : MediaController.Listener {
+                    override fun onDisconnected(controller: MediaController) {
+                        if (completed(connection) === controller) mutable.value = PlayerState()
+                    }
+                })
+                .buildAsync().await().also { c ->
+                    c.addListener(object : Player.Listener {
+                        override fun onEvents(player: Player, events: Player.Events) = publish(player)
+                    })
+                    publish(c)
+                }
+        }.also { connection = it }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun completed(d: Deferred<MediaController>?): MediaController? =
+        d?.takeIf { it.isCompleted }?.let { runCatching { it.getCompleted() }.getOrNull() }
+
+    private fun connected(d: Deferred<MediaController>?): MediaController? = completed(d)?.takeIf { it.isConnected }
 
     private fun publish(p: Player) {
         val queue = (0 until p.mediaItemCount).mapNotNull { p.getMediaItemAt(it).toQueueTrack() }
@@ -62,8 +84,13 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
         )
     }
 
-    private fun command(block: (MediaController) -> Unit) {
-        scope.launch { block(controller.await()) }
+    /** Runs [block] on the controller; [connect] = false skips it when nothing is connected (nothing queued). */
+    private fun command(connect: Boolean = false, block: (MediaController) -> Unit) {
+        val pending = if (connect) connect() else connection ?: return
+        scope.launch {
+            val c = runCatching { pending.await() }.getOrNull() ?: return@launch
+            if (c.isConnected) block(c)
+        }
     }
 
     private fun items(tracks: List<QueueTrack>): List<MediaItem> = tracks.map { it.toMediaItem(artworkUrl(it.artSha1)) }
@@ -71,7 +98,7 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
     /** Replaces the queue with [tracks] and plays from [start]. [shuffle] plays them in shuffled order. */
     fun play(tracks: List<QueueTrack>, start: Int = 0, shuffle: Boolean = false) {
         if (tracks.isEmpty()) return
-        command { c ->
+        command(connect = true) { c ->
             c.shuffleModeEnabled = shuffle
             val first = if (shuffle) tracks.indices.random() else start.coerceIn(tracks.indices)
             c.setMediaItems(items(tracks), first, 0L)
@@ -82,7 +109,7 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
 
     fun addToQueue(tracks: List<QueueTrack>) {
         if (tracks.isEmpty()) return
-        command { c ->
+        command(connect = true) { c ->
             val wasEmpty = c.mediaItemCount == 0
             c.addMediaItems(items(tracks))
             if (wasEmpty) { c.prepare(); c.play() }
@@ -91,7 +118,7 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
 
     fun playNext(tracks: List<QueueTrack>) {
         if (tracks.isEmpty()) return
-        command { c ->
+        command(connect = true) { c ->
             if (c.mediaItemCount == 0) {
                 c.setMediaItems(items(tracks)); c.prepare(); c.play()
             } else {
@@ -100,7 +127,26 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
         }
     }
 
-    fun playPause() = command { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
+    fun playPause() = command { c -> if (c.isPlaying) c.pause() else resume(c) }
+    /** Plays what is queued (the Play key); nothing queued, nothing happens. */
+    fun resume() = command { resume(it) }
+    fun pause() = command { it.pause() }
+    private fun resume(c: MediaController) {
+        if (c.mediaItemCount == 0) return
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
+        c.play()
+    }
+
+    /** The remote's media keys, from [com.jamarr.tv.MainActivity]: they act on the player, whatever screen is up. */
+    fun onMediaKey(action: RemoteControl.KeyAction) = when (action) {
+        RemoteControl.KeyAction.PLAY -> resume()
+        RemoteControl.KeyAction.PAUSE -> pause()
+        RemoteControl.KeyAction.PLAY_PAUSE -> playPause()
+        RemoteControl.KeyAction.NEXT -> next()
+        RemoteControl.KeyAction.PREVIOUS -> previous()
+        RemoteControl.KeyAction.FAST_FORWARD -> seekBy(RemoteControl.SEEK_STEP_MS)
+        RemoteControl.KeyAction.REWIND -> seekBy(-RemoteControl.SEEK_STEP_MS)
+    }
     fun next() = command { it.seekToNextMediaItem() }
     /** Back to the start of the track, or the previous one in the first seconds (Media3's rule). */
     fun previous() = command { it.seekToPrevious() }
@@ -120,7 +166,6 @@ class TvPlayer(context: Context, private val scope: CoroutineScope, private val 
     }
     fun stop() = command { c -> c.stop(); c.clearMediaItems() }
 
-    /** The current position, or 0 before the controller connects. */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun positionMs(): Long = if (controller.isCompleted) controller.getCompleted().currentPosition else 0L
+    /** The current position, or 0 with nothing connected. */
+    fun positionMs(): Long = connected(connection)?.currentPosition ?: 0L
 }

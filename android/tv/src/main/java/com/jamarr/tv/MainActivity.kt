@@ -1,6 +1,7 @@
 package com.jamarr.tv
 
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jamarr.tv.nav.Navigator
 import com.jamarr.tv.nav.Route
+import com.jamarr.tv.player.RemoteControl
 import com.jamarr.tv.ui.app.TvApp
 import com.jamarr.tv.ui.theme.JamarrTvTheme
 import kotlinx.coroutines.launch
@@ -36,6 +38,21 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /**
+     * Media keys no screen took (a focused card takes Play and Play/pause to play itself) act on Jamarr's player
+     * here, on whatever screen is up, instead of going back to the system to route to a media session of its
+     * choosing. Stop is left to the system. Keys sent to the session itself (`cmd media_session dispatch`, other
+     * apps) reach the player through Media3, with the commands [RemoteControl] allows.
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val action = RemoteControl.keyAction(keyCode) ?: return super.onKeyDown(keyCode, event)
+        if (event.repeatCount == 0 || RemoteControl.repeats(action)) (application as JamarrTvApp).container.player.onMediaKey(action)
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        RemoteControl.keyAction(keyCode) != null || super.onKeyUp(keyCode, event)
 
     override fun onResume() {
         super.onResume()
