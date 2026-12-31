@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +37,9 @@ fun TvApp(navigator: Navigator, onExit: () -> Unit) {
     val player by c.player.state.collectAsStateWithLifecycle()
     val menu by actions.menuTarget.collectAsStateWithLifecycle()
     val message by actions.message.collectAsStateWithLifecycle()
+    // A link from another app (jamarr://…) opens a screen under an open menu: close it.
+    val stack by navigator.backStack.collectAsStateWithLifecycle()
+    LaunchedEffect(stack) { actions.closeMenu() }
     CompositionLocalProvider(LocalActions provides actions) {
       // Test tags show to uiautomator as resource ids: tv/perf.sh and the Baseline Profile generator wait on them.
       Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {

@@ -56,9 +56,11 @@ import com.jamarr.tv.ui.theme.J
 import com.jamarr.tv.ui.theme.JColors
 import com.jamarr.tv.ui.theme.JDimens
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 
 /**
- * Search: the field (focus never raises the keyboard; OK does), the remote's mic, filter chips, recent searches on
+ * Search: the field (focus never raises the keyboard; OK does, and so does a `jamarr://search` link), the remote's mic, filter chips, recent searches on
  * the left and results on the right: tracks, albums and artists. Results come as you type, after a short pause.
  */
 @Composable
@@ -69,7 +71,13 @@ fun SearchScreen() {
     val recent by vm.recent.collectAsStateWithLifecycle()
     val field = remember { FocusRequester() }
     val voice = rememberVoiceSearch()
-    LaunchedEffect(Unit) { field.requestFocusWhenReady() }
+    // jamarr://search (Orbit's remote) opens this screen typing: the field takes the request and opens the keyboard.
+    val navigator = LocalActions.current.navigator
+    val typingAsked by navigator.typingRequested.collectAsStateWithLifecycle()
+    val askedAtStart = remember { navigator.typingRequested.value }
+    var typeTrigger by remember { mutableIntStateOf(0) }
+    LaunchedEffect(typingAsked) { if (typingAsked && navigator.consumeTyping()) typeTrigger++ }
+    LaunchedEffect(Unit) { if (!askedAtStart) field.requestFocusWhenReady() }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -86,7 +94,7 @@ fun SearchScreen() {
                     true
                 },
                 label = "Search your library", height = 36.dp, leadingIcon = JIcons.Search, imeAction = ImeAction.Search,
-                requester = field, testTag = "search", onDone = { vm.setQuery(it, immediate = true, remember = true) },
+                requester = field, testTag = "search", editTrigger = typeTrigger, onDone = { vm.setQuery(it, immediate = true, remember = true) },
             )
             if (voice != null) {
                 RoundButton(JIcons.Mic, "Voice search", { voice { text -> vm.setQuery(text, immediate = true, remember = true) } }, size = 36.dp, iconSize = 15.dp, idleColor = JColors.Accent)

@@ -77,6 +77,15 @@ transport commands itself (`player/RemoteControl.kt`). With nothing queued
 (Stop, Back out of the app, the end of the queue, the 30-minute idle stop) the
 session is released, so no empty Jamarr entry stays in the system's list.
 
+## Links from other apps
+
+`jamarr://artists`, `jamarr://playlists`, `jamarr://history` and
+`jamarr://search` open those screens, from cold or while Jamarr is running
+(Orbit's remote shortcuts; the catalogue entry in darious/scripts
+`android/external/jamarr.json` lists the same links). Search opens with the
+box focused and the keyboard up, so the phone remote can type into it.
+Signed out, the link opens once sign-in finishes. `nav/Shortcuts.kt`.
+
 ## Plays and history
 
 The TV reports its queue, index and position to the server

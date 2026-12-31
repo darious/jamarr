@@ -1,5 +1,6 @@
 package com.jamarr.tv
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -11,15 +12,22 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jamarr.tv.nav.Navigator
 import com.jamarr.tv.nav.Route
+import com.jamarr.tv.nav.Shortcut
 import com.jamarr.tv.player.RemoteControl
 import com.jamarr.tv.ui.app.TvApp
 import com.jamarr.tv.ui.theme.JamarrTvTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** A `jamarr://` link not yet opened: it waits for the sign-in check (and for sign-in itself if signed out). */
+    private val pendingShortcut = MutableStateFlow<Shortcut?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val container = (application as JamarrTvApp).container
+        // A recreated activity (savedInstanceState) already opened its link.
+        if (savedInstanceState == null) pendingShortcut.value = Shortcut.fromUri(intent?.dataString)
         setContent {
             JamarrTvTheme {
                 CompositionLocalProvider(LocalArt provides container.art, LocalContainer provides container) {
@@ -33,10 +41,22 @@ class MainActivity : ComponentActivity() {
                             null -> Unit
                         }
                     }
+                    val shortcut by pendingShortcut.collectAsStateWithLifecycle()
+                    LaunchedEffect(signedIn, shortcut) {
+                        val s = shortcut ?: return@LaunchedEffect
+                        if (signedIn == true) { navigator.open(s); pendingShortcut.value = null }
+                    }
                     if (signedIn != null) TvApp(navigator, onExit = { finish() })
                 }
             }
         }
+    }
+
+    /** A `jamarr://` link while running (singleTask): Orbit's remote shortcuts open screens this way. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        Shortcut.fromUri(intent.dataString)?.let { pendingShortcut.value = it }
     }
 
     /**
