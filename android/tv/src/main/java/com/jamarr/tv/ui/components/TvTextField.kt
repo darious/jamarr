@@ -49,7 +49,8 @@ import com.jamarr.tv.ui.theme.JColors
  * field; Back or a D-pad move ends editing too. While not editing it is just a focusable box showing [value]
  * (or [placeholder]).
  *
- * [testTag] tags the box; the editable field inside is tagged "$testTag-input".
+ * [testTag] tags the box; the editable field inside is tagged "$testTag-input". Each new [editTrigger] above 0
+ * starts editing as OK would (focus, the editable field, the keyboard): for a link that opens a screen to type in.
  */
 @Composable
 fun TvTextField(
@@ -66,6 +67,7 @@ fun TvTextField(
     password: Boolean = false,
     testTag: String = "text-field",
     requester: FocusRequester = remember { FocusRequester() },
+    editTrigger: Int = 0,
     onDone: (String) -> Unit = {},
 ) {
     var editing by remember { mutableStateOf(false) }
@@ -86,6 +88,17 @@ fun TvTextField(
         } else {
             keyboard?.hide()
             if (refocus) { refocus = false; requester.requestFocusWhenReady() }
+        }
+    }
+
+    LaunchedEffect(editTrigger) {
+        if (editTrigger <= 0) return@LaunchedEffect
+        if (editing) {
+            input.requestFocusWhenReady()
+            keyboard?.show()
+        } else {
+            requester.requestFocusWhenReady()
+            editing = true
         }
     }
 

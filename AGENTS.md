@@ -248,7 +248,9 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   read + transport commands (`player/RemoteControl.kt`; Media3's default leaves apps it can't
   see read-only and drops their commands silently) and that is all it advertises; it exists only while something is queued
   (`TvPlayer` connects on demand, the service releases an empty one); media keys go to
-  `TvPlayer` from `MainActivity`. Plays reach History through
+  `TvPlayer` from `MainActivity`. `jamarr://artists|playlists|history|search` links (Orbit shortcuts,
+  `nav/Shortcuts.kt`, the same uris as scripts' `android/external/jamarr.json`) open screens via
+  `MainActivity` (cold and `onNewIntent`); search starts typing. Plays reach History through
   the same queue/index/progress reports as the phone (client id `tv-…`). The TV is a design-canvas build: tokens in
   `ui/theme/Theme.kt` are canvas px ÷ 2. The launcher tile is a flat 16:9 PNG
   (`drawable-xhdpi/banner.png`): a layer-list with dp insets gets squashed. Compose for TV exposes no text to

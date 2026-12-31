@@ -77,6 +77,24 @@ class Navigator(start: Route) {
 
     fun reset(route: Route) { stack.value = listOf(route) }
 
+    private val typing = MutableStateFlow(false)
+
+    /** True after a [Shortcut] that types (search) until the search screen takes it with [consumeTyping]. */
+    val typingRequested: StateFlow<Boolean> = typing.asStateFlow()
+
+    /** Opens [shortcut]'s screen as its strip icon would; search also asks the search box to start typing. */
+    fun open(shortcut: Shortcut) {
+        stack.value = listOf(shortcut.section.root())
+        typing.value = shortcut.typing
+    }
+
+    /** The search screen calls this when it starts typing; true if a shortcut asked it to. */
+    fun consumeTyping(): Boolean {
+        val asked = typing.value
+        typing.value = false
+        return asked
+    }
+
     fun back(): Boolean {
         val s = stack.value
         return when {
