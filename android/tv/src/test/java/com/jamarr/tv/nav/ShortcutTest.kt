@@ -62,6 +62,15 @@ class ShortcutTest {
     }
 
     @Test
+    fun onlyScreensWithoutTypingAskForContentFocus() {
+        val n = Navigator(Route.Home)
+        n.open(Shortcut.Artists)
+        n.open(Shortcut.Search)
+        n.open(Shortcut.Playlists)
+        assertEquals(2, n.contentFocusRequests.value)
+    }
+
+    @Test
     fun anotherShortcutCancelsAPendingTypingRequest() {
         val n = Navigator(Route.Home)
         n.open(Shortcut.Search)
