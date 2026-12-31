@@ -78,6 +78,10 @@ class Navigator(start: Route) {
     fun reset(route: Route) { stack.value = listOf(route) }
 
     private val typing = MutableStateFlow(false)
+    private val contentFocus = MutableStateFlow(0)
+
+    /** Counts shortcuts that want focus on the screen (not on the strip); search's box takes focus itself. */
+    val contentFocusRequests: StateFlow<Int> = contentFocus.asStateFlow()
 
     /** True after a [Shortcut] that types (search) until the search screen takes it with [consumeTyping]. */
     val typingRequested: StateFlow<Boolean> = typing.asStateFlow()
@@ -86,6 +90,7 @@ class Navigator(start: Route) {
     fun open(shortcut: Shortcut) {
         stack.value = listOf(shortcut.section.root())
         typing.value = shortcut.typing
+        if (!shortcut.typing) contentFocus.value++
     }
 
     /** The search screen calls this when it starts typing; true if a shortcut asked it to. */

@@ -132,6 +132,9 @@ fun TvShell(
     LaunchedEffect(window.isWindowFocused) {
         if (window.isWindowFocused && !keyPressed[0] && strip.hasFocus && !route.fullScreen()) contentFocus.requestFocusWhenReady()
     }
+    // A link from another app (jamarr://artists…) opened a screen: focus goes onto it, not the strip icon it was on.
+    val linkOpened by navigator.contentFocusRequests.collectAsStateWithLifecycle()
+    LaunchedEffect(linkOpened) { if (linkOpened > 0) contentFocus.requestFocusWhenReady() }
 
     CompositionLocalProvider(LocalShellFocus provides shellFocus) {
         Box(
