@@ -244,7 +244,11 @@ Backend tests need the test DB stack (`docker-compose.test.yml`); `test.sh` brin
   updating. A copy an app store installed is left to that store: the rule is
   `InstallerInfo.updatesThisApp` (`updates/Updates.kt`; general, no list of stores),
   asked at every check and install. Try it with `adb install -i <package>` and a
-  build that has an `UPDATE_REPO` (debug builds have none). Plays reach History through
+  build that has an `UPDATE_REPO` (debug builds have none). Media session: other apps get
+  read + transport commands (`player/RemoteControl.kt`; Media3's default leaves apps it can't
+  see read-only and drops their commands silently) and that is all it advertises; it exists only while something is queued
+  (`TvPlayer` connects on demand, the service releases an empty one); media keys go to
+  `TvPlayer` from `MainActivity`. Plays reach History through
   the same queue/index/progress reports as the phone (client id `tv-…`). The TV is a design-canvas build: tokens in
   `ui/theme/Theme.kt` are canvas px ÷ 2. The launcher tile is a flat 16:9 PNG
   (`drawable-xhdpi/banner.png`): a layer-list with dp insets gets squashed. Compose for TV exposes no text to

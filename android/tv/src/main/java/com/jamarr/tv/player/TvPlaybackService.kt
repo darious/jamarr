@@ -17,6 +17,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.jamarr.android.data.SearchTrack
 import com.jamarr.android.playback.PlaybackErrorPolicy
 import com.jamarr.android.playback.RecoveryAction
@@ -43,7 +45,11 @@ import kotlinx.coroutines.launch
 @OptIn(UnstableApi::class)
 class TvPlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** Exists only while something is queued (see [releaseSessionWhenEmpty]); [onGetSession] makes a new one. */
     private var session: MediaSession? = null
+    private lateinit var player: ExoPlayer
+    private lateinit var openApp: PendingIntent
+    private var releaseJob: Job? = null
     private lateinit var resolver: StreamUrlResolver
     private val errorPolicy = PlaybackErrorPolicy()
     private var recoveryJob: Job? = null
@@ -71,7 +77,11 @@ class TvPlaybackService : MediaSessionService() {
                 /* handleAudioFocus= */ true,
             )
             .setWakeMode(C.WAKE_MODE_NETWORK)
+            // The remote's Fast forward / Rewind keys and other apps' seekForward/seekBack: the progress bar's step.
+            .setSeekForwardIncrementMs(RemoteControl.SEEK_STEP_MS)
+            .setSeekBackIncrementMs(RemoteControl.SEEK_STEP_MS)
             .build()
+        this.player = player
 
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) = recover(player, error)
@@ -83,22 +93,84 @@ class TvPlaybackService : MediaSessionService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishLabels(player)
+
+            // The end of the queue clears it, and an empty queue ends the session (releaseSessionWhenEmpty).
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    player.stop()
+                    player.clearMediaItems()
+                }
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
+                    releaseSessionWhenEmpty(RELEASE_EMPTY_MS)
+                }
+            }
         })
 
-        val open = PendingIntent.getActivity(
+        openApp = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player).setSessionActivity(open).build()
 
         scope.launch { reportLoop(player) }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    /** The session, made on demand: [TvPlayer] connects only to queue something, and so does nothing else. */
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
+        session ?: MediaSession.Builder(this, player).setSessionActivity(openApp).setCallback(SessionCallback()).build()
+            .also {
+                session = it
+                // A connection that queues nothing must not leave an empty session behind either.
+                releaseSessionWhenEmpty(RELEASE_UNUSED_MS)
+            }
 
     /**
-     * Music that plays never stops by itself. A pause (or the end of the queue) that lasts [IDLE_STOP_MS] ends the
-     * player: the queue is cleared and the session goes, so nothing lingers in the background.
+     * With nothing queued (Stop, Back out of the app, the end of the queue, the idle stop) the session is released,
+     * so the system's list of media sessions, which other apps such as Orbit's remote read, has no empty Jamarr
+     * entry: Media3 keeps a session active, and an idle one would stay there with state none. Released sessions
+     * disconnect their controllers; [TvPlayer] connects again for the next queue. Checked again after [delayMs] so a
+     * queue replaced in two steps (stop, then play) keeps its session.
+     */
+    private fun releaseSessionWhenEmpty(delayMs: Long) {
+        releaseJob?.cancel()
+        if (!isEmpty()) return
+        releaseJob = scope.launch {
+            delay(delayMs)
+            if (isEmpty()) {
+                session?.release()
+                session = null
+            }
+        }
+    }
+
+    private fun isEmpty() = player.mediaItemCount == 0 && player.playbackState == Player.STATE_IDLE
+
+    /** Gives each controller the commands [RemoteControl] allows it: other apps get transport, not read-only. */
+    private inner class SessionCallback : MediaSession.Callback {
+        override fun onConnectAsync(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.ConnectionResult> {
+            val caller = when {
+                session.isMediaNotificationController(controller) -> RemoteControl.Caller.NOTIFICATION
+                controller.packageName == packageName -> RemoteControl.Caller.APP
+                controller.isTrusted -> RemoteControl.Caller.TRUSTED_APP
+                else -> RemoteControl.Caller.OTHER_APP
+            }
+            val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            RemoteControl.playerCommandsFor(caller)?.let { commands ->
+                result.setAvailablePlayerCommands(Player.Commands.Builder().addAll(*commands.toIntArray()).build())
+            }
+            if (caller != RemoteControl.Caller.APP) Log.i(TAG, "${controller.packageName} connected: $caller")
+            return Futures.immediateFuture(result.build())
+        }
+    }
+
+    /**
+     * Music that plays never stops by itself. A pause that lasts [IDLE_STOP_MS] ends the player: the queue is
+     * cleared and the session goes, so nothing lingers in the background.
      */
     private fun watchIdle(player: Player) {
         idleJob?.cancel()
@@ -115,17 +187,14 @@ class TvPlaybackService : MediaSessionService() {
 
     /** Leaving the app keeps the music; with nothing playing the service goes. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = session?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) stopSelf()
+        if (!player.playWhenReady || player.mediaItemCount == 0) stopSelf()
     }
 
     override fun onDestroy() {
         scope.cancel()
-        session?.run {
-            player.release()
-            release()
-        }
+        session?.release()
         session = null
+        player.release()
         super.onDestroy()
     }
 
@@ -212,5 +281,7 @@ class TvPlaybackService : MediaSessionService() {
         const val PROGRESS_MS = 5_000L
         const val RETRY_MS = 10_000L
         const val IDLE_STOP_MS = 30 * 60 * 1000L
+        const val RELEASE_EMPTY_MS = 1_000L
+        const val RELEASE_UNUSED_MS = 10_000L
     }
 }

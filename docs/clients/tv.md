@@ -55,9 +55,27 @@ web and phone, not the TV.
 Music keeps playing when you press the remote's Home button and use other
 apps, and behind the TV's screensaver. Backing out of Jamarr ("Press Back
 again to stop the music and exit") or Stop on Now Playing ends it. Paused for
-30 minutes, the player shuts down. While music plays on the Now Playing
+30 minutes, the player shuts down. The end of the queue clears it. While music plays on the Now Playing
 screen, the screen stays on (the cover drifts slowly against burn-in);
 elsewhere, or paused, the TV's screensaver comes as usual.
+
+## Media keys and other apps
+
+The remote's Play, Pause, Play/Pause, Next, Previous, Fast forward and
+Rewind keys act on the player from any screen (Fast forward and Rewind seek
+10 s); on a focused card or track, Play and Play/Pause play that item instead.
+
+The player publishes a media session (Media3) while something is queued:
+title, artist, album, duration, position, the cover, and the metadata extra
+`orbit.kind` = `music` (the Orbit protocol, §3, in Trajectory's
+`docs/orbit-protocol.md`). Other apps, such as Orbit's phone remote, may play, pause, seek, skip to
+the next or previous track, fast forward and rewind; they cannot change the
+queue or stop. That is also exactly what the session advertises. Media3 grants
+other apps only read access by default (an app counts as trusted only if Jamarr
+can see its package, which Android 11+ hides), so `TvPlaybackService` grants the
+transport commands itself (`player/RemoteControl.kt`). With nothing queued
+(Stop, Back out of the app, the end of the queue, the 30-minute idle stop) the
+session is released, so no empty Jamarr entry stays in the system's list.
 
 ## Plays and history
 

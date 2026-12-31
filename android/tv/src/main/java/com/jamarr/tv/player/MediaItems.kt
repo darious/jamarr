@@ -27,8 +27,10 @@ private const val EXTRA_DURATION = "jamarr.duration_s"
 /** The stable track URI the player queues; the service resolves it to a signed stream URL when it opens. */
 fun trackUri(id: Long) = "${StreamCacheKeys.JAMARR_SCHEME}://track/$id"
 
+/** A queue item; its metadata carries `orbit.kind` = `music` for other apps (Orbit protocol §3). */
 fun QueueTrack.toMediaItem(artworkUrl: String?): MediaItem {
     val extras = Bundle().apply {
+        putString(RemoteControl.EXTRA_KIND, RemoteControl.KIND_MUSIC)
         putString(EXTRA_ART, artSha1)
         putString(EXTRA_RELEASE, releaseMbid)
         durationSeconds?.let { putDouble(EXTRA_DURATION, it) }
