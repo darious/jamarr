@@ -1702,6 +1702,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#links-from-other-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Links from other apps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#plays-and-history" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2026,6 +2037,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#links-from-other-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Links from other apps
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#plays-and-history" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2165,6 +2187,13 @@ can see its package, which Android 11+ hides), so <code>TvPlaybackService</code>
 transport commands itself (<code>player/RemoteControl.kt</code>). With nothing queued
 (Stop, Back out of the app, the end of the queue, the 30-minute idle stop) the
 session is released, so no empty Jamarr entry stays in the system's list.</p>
+<h2 id="links-from-other-apps">Links from other apps<a class="headerlink" href="#links-from-other-apps" title="Permanent link">&para;</a></h2>
+<p><code>jamarr://artists</code>, <code>jamarr://playlists</code>, <code>jamarr://history</code> and
+<code>jamarr://search</code> open those screens, from cold or while Jamarr is running
+(Orbit's remote shortcuts; the catalogue entry in darious/scripts
+<code>android/external/jamarr.json</code> lists the same links). Search opens with the
+box focused and the keyboard up, so the phone remote can type into it.
+Signed out, the link opens once sign-in finishes. <code>nav/Shortcuts.kt</code>.</p>
 <h2 id="plays-and-history">Plays and history<a class="headerlink" href="#plays-and-history" title="Permanent link">&para;</a></h2>
 <p>The TV reports its queue, index and position to the server
 (<code>/api/player/queue|index|progress</code>, client id <code>tv-…</code>), the same way the
